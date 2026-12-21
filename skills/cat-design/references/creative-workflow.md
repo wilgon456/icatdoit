@@ -30,6 +30,14 @@ asset, component and token sources. State the visual direction and how density,
 type and proportions express it; the design digest supplies the composition
 vocabulary. Identify a signature element only when it serves the brief.
 
+Before listing the sections of a public page, write down what a visitor needs to
+know before acting and which supplied fact answers it. Put that answer high on
+the page in the form that suits it: turnaround time and a price range for a
+repair service, one real example inside the existing tool for an integration.
+Merge a section that has only a heading, a sentence and a picture into its
+neighbor, and place a quote, logo row or short FAQ with the section it supports.
+(Adapted from Taste Skill, MIT; see [vendor sources](../vendor/SOURCES.md).)
+
 For each affected section or state, connect its purpose to real content and the
 next action. Include phone behavior and meaningful empty, loading, success or
 error states only where the task needs them. A small screen can fit in a few

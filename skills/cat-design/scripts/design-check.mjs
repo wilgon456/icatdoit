@@ -69,6 +69,7 @@ const HINTS = {
   'ai-big-numbers': '큰 숫자 띠는 실제 근거 있는 수치일 때만, 한 번만 쓴다.',
   'ai-arrow-cta': '단추 글에 화살표를 붙이지 않는다. 무엇이 일어나는지 동사로 쓴다.',
   'ai-icon-topper': '카드마다 아이콘을 얹지 말고, 아이콘이 정말 구분에 도움이 될 때만 제목 옆에 작게 둔다.',
+  'ai-repeated-block': '이 쪽에 필요한 내용인지 본다. 채우려고 옮겨 온 블록이면 빼거나 이 쪽만의 내용으로 바꾼다. 일부러 같게 둔 안내라면 그대로 둔다.',
   'image-distorted': 'img에 object-fit: cover(또는 contain)를 주거나 width·height 중 하나만 정해 원본 비율을 지킨다.',
   'img-alt': '뜻이 있는 그림은 내용을 alt에 쓰고, 장식 그림은 alt=""로 비운다.',
   'control-text-center': '단추의 위아래 padding을 같게 하고 line-height를 글자 크기에 맞춘다. 가장 확실한 것은 display:inline-flex; align-items:center에 height만 정하는 것이다.',
@@ -359,6 +360,37 @@ async function contactSheet(b, cfg, pages) {
   } finally { fs.rmSync(file, { force: true }); await tab.close(); }
 }
 
+// ---------------- the same block on several pages ----------------
+function addRepeatedBlocks(pages) {
+  const placeOf = (page) => {
+    const { origin, pathname, hash } = new URL(page.meta.url);
+    // ?variant=A and #faq show the same page; #/faq is a route of its own.
+    return { origin, route: pathname + (/^#!?\//.test(hash) ? hash : '') };
+  };
+  const keyOf = (page, item) => JSON.stringify([page.width, page.scheme, placeOf(page).origin, item.key]);
+  const seen = new Map(); // text at one width and scheme -> route -> page address
+  for (const page of pages) for (const item of page.content) {
+    const key = keyOf(page, item);
+    if (!seen.has(key)) seen.set(key, new Map());
+    seen.get(key).set(placeOf(page).route, page.meta.url);
+  }
+  for (const page of pages) {
+    const { route } = placeOf(page);
+    let block = null;
+    for (const item of page.content) {
+      const others = [...seen.get(keyOf(page, item))].filter(([r]) => r !== route).map(([, url]) => url);
+      if (!others.length) { block = null; continue; }
+      if (block?.data.pages.join() !== others.join()) {
+        block = { n: page.findings.length + 1, level: 'info', rule: 'ai-repeated-block', targets: [], data: { pages: others }, hint: HINTS['ai-repeated-block'] };
+        page.findings.push(block);
+      }
+      const { sel, text, rect } = item;
+      block.targets.push({ sel, text, rect });
+      block.msg = `제목·문단 ${block.targets.length}곳의 글이 다른 쪽과 같다: ${others.join(', ')}`;
+    }
+  }
+}
+
 // ---------------- compare with an earlier run ----------------
 const DIFF_JS = `async ({ a, b, tolerance }) => {
   const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image decode failed')); i.src = 'data:image/png;base64,' + src; });
@@ -574,6 +606,7 @@ export async function run(args, opts = {}) {
   const b = new Browser(exe);
   const results = [];
   const toolErrors = [];
+  const measured = [];
   const compareFailures = [];
   try {
     const version = await b.send('Browser.getVersion').then((v) => v.product).catch(() => '');
@@ -589,26 +622,32 @@ export async function run(args, opts = {}) {
       }
       const c = { ...cfg, ...prior, dir, slug };
       const pages = [];
-      const firstError = toolErrors.length;
+      const errors = [];
       for (const sch of schemes) for (const w of cfg.widths) {
         try {
           const page = await checkOne(b, url, w, { ...c, scheme: sch });
           pages.push(page);
           if (page.evidence && !page.evidence.stateReached) {
-            toolErrors.push({ url, width: w, scheme: sch, error: `상태를 확인하지 못했다 (${cfg.state})` });
+            errors.push({ url, width: w, scheme: sch, error: `상태를 확인하지 못했다 (${cfg.state})` });
           }
         }
-        catch (e) { toolErrors.push({ url, width: w, scheme: sch, error: e.message }); }
+        catch (e) { errors.push({ url, width: w, scheme: sch, error: e.message }); }
       }
-      if (!pages.length && !cfg.compareFindings) { results.push({ url, dir, pages, sheet: null, report: null, errors: 0, warnings: 0, counts: {} }); continue; }
+      measured.push({ c, url, pages, errors });
+    }
+    if (!cfg.disable.includes('ai-repeated-block')) addRepeatedBlocks(measured.flatMap((m) => m.pages));
+    for (const { c, url, pages, errors } of measured) {
+      const { dir } = c;
       if (cfg.compare) for (const p of pages) {
         try { p.compare = await comparePage(b, c, p); }
-        catch (e) { toolErrors.push({ url, width: p.width, scheme: p.scheme, error: 'compare: ' + e.message }); continue; }
+        catch (e) { errors.push({ url, width: p.width, scheme: p.scheme, error: 'compare: ' + e.message }); continue; }
         if (p.compare.missing) compareFailures.push(`${url} ${pageKey(p)}: 이전 결과에 같은 화면이 없다`);
         else if (p.compare.ratio > cfg.maxDiff) compareFailures.push(`${url} ${pageKey(p)}: 바뀐 화소 ${(p.compare.ratio * 100).toFixed(3)}%`);
       }
+      toolErrors.push(...errors);
+      if (!pages.length && !cfg.compareFindings) { results.push({ url, dir, pages, sheet: null, report: null, errors: 0, warnings: 0, counts: {} }); continue; }
       const sheet = cfg.sheet && pages.length ? await contactSheet(b, c, pages) : null;
-      const rep = writeReport(c, url, pages, sheet, toolErrors.slice(firstError));
+      const rep = writeReport(c, url, pages, sheet, errors);
       results.push({ url, dir, pages, sheet, report: rep.file, errors: rep.errs, warnings: rep.warns, counts: counts(pages),
         ...(rep.comparisonSummary ? { comparisonSummary: rep.comparisonSummary } : {}) });
     }
