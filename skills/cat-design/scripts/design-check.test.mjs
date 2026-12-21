@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createServer } from 'node:http';
 import { run, findBrowser, slugOf } from './design-check.mjs';
 import { compareFindings, summarizeFindings } from './finding-report.mjs';
@@ -85,6 +85,26 @@ try {
       assert.deepEqual(p.findings.map((f) => `${p.width}px ${f.level} ${f.rule}: ${f.msg}`), [], 'unexpected findings');
     }
     assert.equal(good.failing, false);
+  });
+
+  const site = (name) => path.join(FIX, 'site', name);
+  const [stamped, distinct, variants] = await Promise.all([
+    run([site('intro.html'), site('pricing.html'), '--out', path.join(out, 'stamped'), '--no-sheet', '--fail-on', 'warn']),
+    run([site('intro.html'), site('guide.html'), '--out', path.join(out, 'distinct'), '--no-sheet', '--fail-on', 'warn']),
+    run([pathToFileURL(site('intro.html')).href + '?variant=A', pathToFileURL(site('intro.html')).href + '?variant=B', '--out', path.join(out, 'variants'), '--widths', '375', '--no-sheet']),
+  ]);
+  check('a Korean block copied onto two pages is located on both as info and does not fail the run', () => {
+    for (const [i, other] of [[0, 'pricing.html'], [1, 'intro.html']]) for (const page of stamped.results[i].pages) {
+      assert.deepEqual(page.findings.map((f) => [f.level, f.rule, f.targets.map((t) => t.sel)]), [['info', 'ai-repeated-block', [
+        'section#stamped > h2:nth-of-type(1)', 'section#stamped > p', 'section#stamped > h2:nth-of-type(2)',
+      ]]], `${page.width}px`);
+      assert.ok(page.findings[0].msg.endsWith(`/site/${other}`), page.findings[0].msg);
+    }
+    assert.equal(stamped.failing, false);
+    assert.deepEqual(stamped.results.map((r) => [r.errors, r.warnings]), [[0, 0], [0, 0]]);
+  });
+  check('a shared header, navigation, footer and generic heading are not a repeated block, nor are variants of one page', () => {
+    for (const r of [...distinct.results, ...variants.results]) for (const p of r.pages) assert.deepEqual(p.findings, []);
   });
 
   const clipped = await run([path.join(FIX, 'clipped.html'), '--out', out, '--widths', '375', '--no-sheet']);

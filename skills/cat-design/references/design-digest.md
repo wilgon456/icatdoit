@@ -1,6 +1,6 @@
 # Design digest
 
-Condensed from Anthropic's `frontend-design` (Apache-2.0) and Hermes' `claude-design` (MIT). The full texts are in `../vendor/frontend-design/GUIDE.md` and `../vendor/hermes/claude-design/GUIDE.md`; read them when you need the long form.
+Condensed from Anthropic's `frontend-design` (Apache-2.0) and Hermes' `claude-design` (MIT). The full texts are in `../vendor/frontend-design/GUIDE.md` and `../vendor/hermes/claude-design/GUIDE.md`; read them when you need the long form. "The first screen" and the copied-block row under "Subtract low-value UI" are adapted from Taste Skill (MIT) and Impeccable (Apache-2.0); see [vendor sources](../vendor/SOURCES.md).
 
 ## Direction before decoration
 
@@ -31,6 +31,18 @@ Before code, settle surface, reading order (first, second, third), dominant cont
 ## Ground the look in the subject
 
 The subject's industry, materials and vernacular are where distinctive choices come from; a tool for financial analysts and a toy shop should not share a look. Build with the brief's real content. Placeholder copy reads as templated as a placeholder layout.
+
+## The first screen
+
+On a Decide / Learn surface, a visitor should see what is offered and what to do next within about three seconds.
+
+- Let one subject or one typographic idea lead. Keep at most one short paragraph, and use it for a fact the picture cannot show.
+- Move prices with their terms, captions, steps, measurements and secondary controls to the section where people compare or choose. Required facts and disclosures stay visible.
+- Show the product doing its job instead of describing it, with sample data labeled.
+- When the product supports it, offer the action people came for in working form: a date search, open appointment slots, an add-to-cart button.
+- Ask what someone would describe an hour after seeing only this screen. If the answer is a mood, the product is not visible yet.
+
+For a car wash that comes to you, `주차한 자리에서 세차해 드려요` with a date picker is enough to open. The price table, cancellation terms and four-step process belong in the sections below.
 
 ## Type
 
@@ -82,7 +94,7 @@ One orchestrated moment lands better than scattered effects; fade-and-slide-up o
 
 ## Content discipline
 
-No fake metrics, decorative stats, generic feature grids, placeholder testimonials, filler sections, or invented claims. Mark draft copy as draft. Write from the user's side, in their words: active voice, sentence case, a button that says what happens ("Save changes", not "Submit") and keeps its name through the flow ("Publish" produces "Published"). Errors say what went wrong and how to fix it; an empty state is an invitation to act.
+No fake metrics, decorative stats, generic feature grids, placeholder testimonials, filler sections, or invented claims. Mark draft copy as draft. Write from the user's side, in their words: active voice, sentence case, a button that says what happens ("Save changes", not "Submit") and keeps its name through the flow ("Publish" produces "Published"). Errors say what went wrong and how to fix it; an empty state is an invitation to act. For substantial copy, check [copy tells](copy-tells.md).
 
 ## Subtract low-value UI
 
@@ -99,6 +111,7 @@ review of meaning, not a word-count target or a demand for bare screens.
 | A decorative micro-label or number | Remove `OVERVIEW` above a self-explanatory heading and `01/02/03` from non-sequential content. Retain useful category or step labels. |
 | Every fragment wrapped in a card | Use shared space, rows or a table when the content belongs together; keep containers that clarify a meaningful group or action. |
 | Automatic emphasis and effects | Omit arbitrary headline-word coloring, repeated icon toppers, gradient accents and reveal animations unless they direct attention, explain change or support the chosen visual direction. |
+| The same feature, introduction or call-to-action block copied onto several pages | Keep it where it answers that page's question. On the other pages, say what that page adds or leave the block out. Shared navigation, footers and components with the same role stay the same because repetition helps people recognize them. |
 | Generic slogans or filler sections | State the actual capability and audience. Do not invent benefits, statistics or testimonials to balance a layout. |
 
 Keep button labels short and specific to the action; shorten redundant object

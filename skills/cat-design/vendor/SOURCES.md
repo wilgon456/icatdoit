@@ -17,4 +17,21 @@ Copies were taken on 2026-10-05; `web-design-guidelines/command.md` was refreshe
 
 The upstream texts assume other runtimes: Hermes tools (`write_file`, `skill_view`, `browser_vision`, `generative-widgets`, cloudflared tunnels) and Claude plugin paths. `../SKILL.md` tells the agent to skip those sentences and use its own file and browser tools.
 
-Written for this skill, under the repository's MIT license: `../references/design-digest.md` (a condensation of `frontend-design` and `hermes/claude-design`), `../references/review-checklist.md`, `../templates/DESIGN.md`, and everything under `../scripts/` (`design-check.mjs`, `measure.js`, the selftest and its fixtures).
+## Adapted guidance
+
+No files from these two projects are bundled except their licenses. The passages below were selected, shortened and rewritten for this skill, with Korean examples added.
+
+- Taste Skill: https://github.com/Leonxlnx/taste-skill at `bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb` (2026-12-17). MIT, Copyright (c) 2026 Leonxlnx (`taste-skill/LICENSE`).
+- Impeccable: https://github.com/pbakaus/impeccable at `ba1ff6f68a9f5ac8b0ef3275214765a0ec41a83f` (2026-12-19). Apache-2.0, Copyright 2025 Paul Bakaus (`impeccable/LICENSE`). Its `NOTICE.md` covers platform references, fonts and consent rules that are not used here.
+
+| Passage | Taste Skill source (`skills/`) | Impeccable source (`skill/reference/`) |
+| --- | --- | --- |
+| `../references/design-digest.md`, "The first screen"; opening question in `../references/review-checklist.md` | `taste-skill/SKILL.md`, `taste-skill/references/writing.md`, `taste-copywriting/SKILL.md` | `new-work.md`, `mode-persuade.md` |
+| `../references/creative-workflow.md`, planning the sections of a public page | `taste-skill/references/sections.md` | none |
+| Copied-block row in `../references/design-digest.md`; side-by-side heading question in `../references/review-checklist.md` | `taste-skill/references/copy-voice.md`, `taste-skill/references/copy-tells.md` | `layout.md` |
+| `../references/copy-tells.md` | `taste-skill/references/copy-tells.md`, `taste-skill/references/copy-voice.md` | none |
+| Specificity and competitor-name questions in `../references/review-checklist.md` | `taste-skill/references/copy-voice.md` | `critique.md` |
+
+The `ai-repeated-block` check in `../scripts/` is new code. The idea of comparing headings across pages comes from Taste Skill's `taste-skill/scripts/copy-lint.mjs`.
+
+Apart from the adapted passages above, written for this skill, under the repository's MIT license: `../references/design-digest.md` (a condensation of `frontend-design` and `hermes/claude-design`), `../references/review-checklist.md`, `../templates/DESIGN.md`, and everything under `../scripts/` (`design-check.mjs`, `measure.js`, the selftest and its fixtures).

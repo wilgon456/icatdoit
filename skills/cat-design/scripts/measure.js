@@ -1,5 +1,5 @@
 // In-page measurement for design-check. Evaluated as `(source)(opts)` inside the
-// rendered page; returns { meta, stats, findings }. No dependencies, no network.
+// rendered page; returns { meta, stats, findings, content }. No dependencies, no network.
 // Rects are document coordinates (scroll offset added). Levels: "error" must be
 // fixed before UI work is called done; "warn" needs a fix or a stated reason.
 (opts) => {
@@ -883,6 +883,23 @@
     if (anims.length) add('warn', 'infinite-animation', `끝없이 도는 애니메이션이 ${anims.length}개다(움직임 줄이기 설정에서도 돈다).`, anims.slice(0, 4).map((a) => a.effect.target).filter((t) => t && t.nodeType === 1).map((t) => target(t)), { count: anims.length });
   } catch (e) { /* getAnimations is best effort */ }
 
+  // ---------- headings and paragraphs that design-check compares across pages ----------
+  function inShell(el) { // site header, navigation, footer and pinned bars belong on every page
+    for (let e = el; e; e = parentOf(e)) {
+      if (e.matches('nav,[role=navigation],[role=banner],[role=contentinfo]')) return true;
+      // a header or footer inside a section or article titles that section, not the site
+      if (e.matches('header,footer,#header,#footer,.header,.footer,.site-header,.site-footer,.gnb,.lnb') && !e.closest('section,article')) return true;
+    }
+    return pinned(el);
+  }
+  const pageTexts = blocks.filter((b) => !inShell(b.el));
+  const content = [];
+  pageTexts.forEach((b, i) => {
+    // A heading such as "자주 묻는 질문" is shared by design, so it counts only together with the text after it.
+    const next = pageTexts[i + 1];
+    if (b.heading ? next : b.text.length >= 20 && !b.el.closest('label')) content.push({ key: b.heading ? b.text + '\n' + next.text : b.text, ...target(b.el) });
+  });
+
   const firstFont = (S(document.body).fontFamily.split(',')[0] || '').replace(/["']/g, '').trim();
   let evidence;
   if (opts.state) {
@@ -917,6 +934,7 @@
       containerLefts: DESKTOP ? [...new Set(items.filter((i) => i.kind === 'text').map((i) => Math.round(i.x)))].sort((a, b) => a - b).slice(0, 12) : [],
     },
     findings,
+    content,
     evidence,
   };
 }

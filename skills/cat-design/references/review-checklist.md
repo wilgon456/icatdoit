@@ -41,6 +41,12 @@ account for gated pages. A saved HTML capture can support layout review.
 Start and stop only your own dev server when one is needed. Add
 `--scheme light,dark` for a page with both themes.
 
+Pass related pages of one site in the same run to compare them.
+`ai-repeated-block` locates headings and paragraphs whose wording also appears
+on another page, leaving out the site header, navigation, footer and pinned
+bars. It is informational and does not affect the exit code. It matches
+identical wording only, so compare reworded blocks by eye.
+
 ## Finding comparison
 
 ```sh
@@ -84,11 +90,14 @@ unless disabled. Inspect informational findings when a screenshot stops at
 
 - Does the visual direction fit the audience, task and existing product, with visible choices in density, type and proportions?
 - Against the chosen reference or brief, what specifically falls short: column balance, type hierarchy, imagery, spacing rhythm or emphasis? Point to a location rather than assigning a taste score.
+- Before opening the design-check report, note whether an unrelated product could use this screen unchanged and what makes it specific to this one. Measured findings should not steer that judgment.
+- On a marketing page, put a competitor's name into the headline, its supporting line and each section heading. Rewrite any line that still reads true from this product's own facts.
 - Is expressive treatment purposeful where used, and does a quiet working screen remain clear without forced decoration?
 
 ## Hierarchy (the first three seconds)
 
 - Can you tell what the screen is for and what to do first without reading everything?
+- On a marketing page, does the opening show the offer and the next action, with prices, terms and steps left to the sections below? See [the first screen](design-digest.md#the-first-screen).
 - Is the next action clear for the current task/state, with secondary and destructive actions appropriately distinguished?
 - Does the reading order follow the task order?
 
@@ -98,6 +107,7 @@ unless disabled. Inspect informational findings when a screenshot stops at
 - Do the dominant content and supporting regions have deliberate proportions, or does every block shout equally?
 - Are related things close and unrelated things apart, grouped by space before boxes?
 - Same job, same component, same place, across screens?
+- For pages made together, read their first headings side by side. Is a shared phrase or content block there to help recognition, or was it copied to fill the page?
 - Does the whole-page rhythm vary with the content while recurring edges and type roles stay consistent? Are there oversized blank regions or repetitive containers with no purpose?
 
 ## Type and assets
@@ -111,6 +121,7 @@ unless disabled. Inspect informational findings when a screenshot stops at
 - Do buttons say what happens, and keep that name through the flow?
 - Does each subtitle or helper sentence add information needed to act? Remove repeated headings and obvious instructions; check that grouping and hierarchy remain clear at every width while preserving input labels, accessible names and necessary guidance.
 - Apply the subtraction examples in `design-digest.md`: any repeated status phrases, decorative micro-labels, redundant card wrappers or automatic emphasis/effects? Remove what adds no meaning, then check the updated screen; keep units, time ranges, orientation and recovery cues.
+- Does substantial copy repeat the habits in [copy tells](copy-tells.md), or the ones that replace them after an edit?
 - Do empty, loading and error states tell the user what to do next?
 - Any filler: fake numbers, placeholder testimonials, "Insights / Growth / Scale" labels, decorative icons?
 - Can material claims be traced to product evidence? Are sample data, simulated demos and planned capabilities visibly distinguished from working behavior?
