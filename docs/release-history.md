@@ -1,5 +1,18 @@
 # Release history
 
+## 2026-12-21 · Page openings, copy habits and copied blocks (v4.3.0)
+
+- `cat-design` adds guidance on what belongs on the first screen, what a
+  visitor needs to know before acting, merging thin sections and keeping
+  content specific to the product. It is adapted from Taste Skill (MIT) and
+  Impeccable (Apache-2.0).
+- The new `copy-tells.md` reference lists habits that make copy read as
+  generated, with Korean examples, and the habits their fixes tend to create.
+- `design-check` compares the pages passed in one run and reports headings and
+  paragraphs with identical wording as `ai-repeated-block`. The finding is
+  informational and does not change exit codes. The site header, navigation
+  and footer are left out.
+
 ## 2026-12-12 · Design findings comparison and review guidance (v4.2.0)
 
 - `cat-design` adds `--compare-findings <previous-out-dir>` to compare saved
