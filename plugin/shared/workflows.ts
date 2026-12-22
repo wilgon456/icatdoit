@@ -36,6 +36,15 @@ export const WORKFLOWS = [
     placeholder: "예: /경로/보고서.pdf를 공유해줘…",
   },
   {
+    id: "cat-skill",
+    icon: "ShieldCheck",
+    glyph: "K",
+    en: { title: "Find and check skills", hint: "Review GitHub sources before installation" },
+    title: "스킬 검색·검사",
+    hint: "설치 전에 GitHub 출처와 파일 검사",
+    placeholder: "예: PDF에서 표를 추출하는 스킬을 찾아줘…",
+  },
+  {
     id: "cat-research",
     icon: "FolderSearch",
     glyph: "R",

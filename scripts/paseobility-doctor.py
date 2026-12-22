@@ -45,6 +45,7 @@ KNOWN_SKILLS = (
     "cat-god",
     "cat-share",
     "cat-research",
+    "cat-skill",
     "cat-write",
 )
 

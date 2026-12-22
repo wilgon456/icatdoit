@@ -287,9 +287,8 @@ class SkillMigrationTests(unittest.TestCase):
 
     def seed_renamed(self, base=".agents"):
         """Seed the v2 names that v3.0.0 renamed from paseo-<name> to ps-<name>."""
-        names = [name.replace("cat-", "paseo-", 1) for name in
-                 json.loads((ROOT / "paseobility.json").read_text())["skills"]
-                 if name not in ("cat-plan", "cat-write")]
+        # Only these v2.12.13 skills still have successors in the catalog.
+        names = ["paseo-design", "paseo-god", "paseo-research", "paseo-share"]
         for name in names:
             dest = self.home / base / "skills" / name
             dest.mkdir(parents=True)
