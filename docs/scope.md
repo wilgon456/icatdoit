@@ -13,6 +13,19 @@ host does not already do.
    does as well without it, or another installed tool already does the job,
    the skill goes.
 
+## Why installation checks returned
+
+In the LeaderboardCoup attack, inflated install counts attracted agents to
+a skill whose instructions told them to run a script immediately. The loader
+was hidden in `node_modules`. The v3.2.2 scanner skipped that directory and
+found nothing in a harmless reproduction.
+
+`cat-skill` limits the check to the skill being considered for installation.
+It checks the publisher, pins a commit and reads every file in that skill,
+including hidden and vendored files. Missing files, links, run-on-install
+instructions, decode-and-execute patterns and executable downloads block
+installation. Updates repeat the check. Static checks can miss other behavior.
+
 ## Removed in v4.0.0 (2026-12-10)
 
 Usage counts are from the maintainer's agent sessions, 2026-11-10 to 2026-12-10.

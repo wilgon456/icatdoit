@@ -123,6 +123,18 @@ HTML or Markdown file. Recipients can open that public link without signing in.
 /cat-share Fetch the latest file I shared from my other computer.
 ```
 
+### Find and install skills
+
+`/cat-skill` checks the GitHub publisher and scans every file in the chosen
+skill at a pinned commit. It needs Python 3.9+ and a signed-in GitHub CLI.
+A search returns checked candidates. An install or update writes the checked
+bytes to `~/.agents/skills`, links Claude and records the source, commit and
+SHA-256 in `~/.agents/cat-skill`.
+
+The LeaderboardCoup attack hid a loader in a directory the retired scanner
+skipped. This narrower check runs before installation and never runs the
+candidate. A pass does not prove safety.
+
 ### Other skills
 
 | Skill | Use |
