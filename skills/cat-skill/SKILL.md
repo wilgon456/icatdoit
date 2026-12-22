@@ -24,7 +24,10 @@ delegate installation to a package manager. Work from a trusted directory.
    Use `.` for a root skill. For discovery only, report checked candidates
    and stop. Prefer a text-only skill when candidates serve the same purpose.
    Tell the user when a candidate contains code and report its `code_files`
-   count, including archive members. For an install or update, use `install`.
+   count, including archive members. Start installs and updates with plain `install`.
+   If code approval is required, tell the user the skill, publisher and code
+   count, then retry the same pinned install with `--allow-code` only after
+   their explicit consent for that skill (the initial request does not count).
 
    ```text
    python -I scripts/cat_skill.py check OWNER/REPO SHA SKILL_DIRECTORY

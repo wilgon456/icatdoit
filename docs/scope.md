@@ -24,7 +24,9 @@ found nothing in a harmless reproduction.
 It checks the publisher, pins a commit and reads every file in that skill,
 including hidden and vendored files. Missing files, links, run-on-install
 instructions, decode-and-execute patterns and executable downloads block
-installation. Updates repeat the check. Static checks can miss other behavior.
+installation. Static checks can miss other behavior. If the skill contains code,
+the agent reports the publisher and code file count and waits for explicit
+consent. Text-only skills need no extra confirmation. Updates follow the same rules.
 
 ## Removed in v4.0.0 (2026-12-10)
 

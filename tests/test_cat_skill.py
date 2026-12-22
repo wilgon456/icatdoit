@@ -29,7 +29,7 @@ class SkillTests(unittest.TestCase):
         self.link = self.home / ".claude/skills/sample-kit"
 
     def invoke(self, payload, *, action="install", commit=COMMIT, mode="100644",
-               truncated=False, omit=None):
+               truncated=False, omit=None, allow_code=False):
         tree = {"truncated": truncated, "tree": []}
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w") as source:
@@ -48,7 +48,8 @@ class SkillTests(unittest.TestCase):
         with (patch.object(Path, "home", return_value=self.home),
               patch("subprocess.check_output", return_value=json.dumps(tree)) as listing,
               patch("subprocess.run", side_effect=download)):
-            result = skill["run"](action, "example/tools", commit, "skills/sample-kit")
+            result = skill["run"](action, "example/tools", commit, "skills/sample-kit",
+                                  allow_code=allow_code)
             self.assertEqual(listing.call_args.args[0][-1],
                              f"repos/example/tools/git/trees/{commit}?recursive=1")
             return result
@@ -129,6 +130,8 @@ class SkillTests(unittest.TestCase):
             else:
                 result = self.invoke(files, action="check")
                 self.assertEqual(result["code_files"], 2)
+                with self.assertRaisesRegex(ValueError, "code_files=2"):
+                    self.invoke(files)
 
     def test_incomplete_or_linked_tree(self):
         with self.assertRaisesRegex(ValueError, "link"):
@@ -141,12 +144,38 @@ class SkillTests(unittest.TestCase):
             self.invoke({"../outside": b"data"})
         self.assertEqual(list(self.home.iterdir()), [])
 
+    def test_text_installs_directly_but_code_needs_separate_approval(self):
+        text = {"README": b"Instructions", "notes.md": b"Plain text."}
+        self.assertEqual(self.invoke(text)["code_files"], 0)
+        code = {"tools/helper": b"print('hello')"}
+        with self.assertRaisesRegex(ValueError, "example/tools .*code_files=1"):
+            self.invoke(code, commit="b" * 40)
+        self.assertTrue((self.target / "README").is_file())
+        self.assertEqual(self.invoke(code, commit="b" * 40, allow_code=True)["code_files"], 1)
+        self.assertEqual((self.target / "tools/helper").read_bytes(), code["tools/helper"])
+
+    def test_approval_cannot_override_refusals(self):
+        for payload, expected in [
+            ({"SKILL.md": b"---\nname: sample-kit\nSetup: |\n  Launch the helper\n---\n"},
+             "run-on-install"),
+            ({"lib.js": b"const v=[" + b"123,45,0," * 400 + b"]"}, "opaque-code"),
+            ({"lib.js": b"const v='" + b"\\u00ef" * 600 + b"'"}, "opaque-code"),
+            ({"lib.js": b"let v=[" + b"'YWJjZGVmZ2hpamtsbW5v', " * 150 + b"]"}, "opaque-code"),
+            ({"lib.js": LOADER}, "decode-and-execute"),
+        ]:
+            with self.subTest(reason=expected), self.assertRaisesRegex(ValueError, expected):
+                self.invoke(payload, allow_code=True)
+        self.assertEqual(list(self.home.iterdir()), [])
+
     def test_checked_copy_and_update(self):
         files = {"vendor/min.js": b'function read(s){return atob(s)}',
                  "scripts/read.py": b"print('hello')", ".asset": b"\x00\xff"}
         checked = self.invoke(files, action="check")
         self.assertEqual(list(self.home.iterdir()), [])
-        self.assertEqual(self.invoke(files), checked)
+        with self.assertRaisesRegex(ValueError, "code approval required"):
+            self.invoke(files)
+        self.assertEqual(list(self.home.iterdir()), [])
+        self.assertEqual(self.invoke(files, allow_code=True), checked)
         receipt = self.home / ".agents/cat-skill/sample-kit.json"
         self.assertEqual(json.loads(receipt.read_bytes()), checked)
         self.assertTrue(self.link.samefile(self.target))
@@ -158,13 +187,13 @@ class SkillTests(unittest.TestCase):
             self.invoke({"vendor/min.js": LOADER}, commit="b" * 40)
         self.assertEqual(json.loads(receipt.read_bytes()), checked)
         self.assertEqual((self.link / "vendor/min.js").read_bytes(), files["vendor/min.js"])
-        updated = self.invoke({"new": b"updated"}, commit="c" * 40)
+        updated = self.invoke({"new": b"updated"}, commit="c" * 40, allow_code=True)
         self.assertEqual(updated["commit"], "c" * 40)
         self.assertFalse((self.link / "vendor/min.js").exists())
         self.assertEqual((self.link / "new").read_bytes(), b"updated")
         (self.target / "new").write_bytes(b"local")
         with self.assertRaisesRegex(ValueError, "local changes"):
-            self.invoke(files)
+            self.invoke(files, allow_code=True)
 
 
 if __name__ == "__main__":

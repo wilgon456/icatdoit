@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path, PureWindowsPath
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -65,7 +66,8 @@ DECODE = re.compile(
     r"\bBuffer\.from\s*\([^)]*?['\"](?:base64(?:url)?|hex)['\"]", re.I)
 EXECUTE = re.compile(
     r"\b(?:runIn(?:This|New)?Context|compileFunction|(?-i:eval|Function)|execSync|"
-    r"_compile|(?<!\.)exec|child_process|spawn(?:Sync)?|subprocess\.\w+|Invoke-Expression|iex)\b|"
+    r"_compile|(?<!\.)exec|child_process\.exec|execFile(?:Sync)?|spawn(?:Sync)?|"
+    r"subprocess\.\w+|Invoke-Expression|iex)\b|"
     r"\|\s*(?:(?:ba|z|da|k)?sh|python3?|node|pwsh)\b", re.I)
 DOWNLOAD = re.compile(
     r"\b(?:(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\s+(?=[^\s|])|"
@@ -91,10 +93,33 @@ EXECUTABLE = (b"MZ", b"\x7fELF", b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe",
               b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe",
               b"\xbe\xba\xfe\xca", b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca",
               b"\0asm")
-OPAQUE = re.compile(r"""[A-Za-z0-9+/_-]{64,}={0,2}(?:[\s'"+\x60]+[A-Za-z0-9+/_-]{64,}={0,2})*|"""
-                    r"(?:\\x[0-9a-fA-F]{2}){512,}")
+OPAQUE = re.compile(
+    r"(?:\b(?:0[xX][\da-fA-F]{1,2}|\d{1,3})\s*,\s*){512,}|"
+    r"(?:\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4})){512,}|"
+    r"""(?P<encoded>[A-Za-z0-9+/_-]+={0,2}(?:(?:['"\x60][\s,+]*['"\x60]|\n)"""
+    r"""[A-Za-z0-9+/_-]+={0,2})*)""")
 MEDIA = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"wOFF", b"wOF2",
          b"OTTO", b"\0\1\0\0")
+
+
+def frontmatter_runs_code(text: str) -> bool:
+    """Look for execution instructions in nonstandard SKILL.md fields."""
+    lines = iter(text.lstrip("\ufeff").splitlines())
+    if next(lines, "").strip() != "---":
+        return False
+    standard = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+    custom = False
+    for line in lines:
+        if line.rstrip() in {"---", "..."}:
+            break
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line[0].isspace():
+            key, sep, line = line.partition(":")
+            custom = bool(sep) and key.strip(" '\"") not in standard
+        if custom and RUN.search(line):
+            return True
+    return False
 
 
 def inspect_bytes(data: bytes, name: str = "", *, stats: Optional[Inspection] = None,
@@ -106,7 +131,8 @@ def inspect_bytes(data: bytes, name: str = "", *, stats: Optional[Inspection] = 
         return {"archive-limit"}
     if data.startswith(EXECUTABLE):
         return {"executable-binary"}
-    suffix = Path(name).suffix.lower()
+    path = Path(name)
+    suffix = path.suffix.lower()
     if data.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08", b"\x1f\x8b")) or (
             data[257:262] == b"ustar" or suffix in {".tar", ".tgz", ".gz", ".zip"}):
         try:
@@ -130,17 +156,25 @@ def inspect_bytes(data: bytes, name: str = "", *, stats: Optional[Inspection] = 
             return {"unreadable-code"}
         text = data.decode("utf-8", "surrogateescape")
     text = text.replace("\0", "").replace("\r\n", "\n")
-    if code or (suffix in {".html", ".htm", ".svg"} and "<script" in text.lower()):
+    # Interpreters also accept files without extensions or executable bits.
+    extensionless = not suffix and path.name.upper().partition("-")[0] not in {
+        "LICENSE", "NOTICE", "COPYING", "README", "AUTHORS", "CHANGELOG", ".GITIGNORE"}
+    if code or extensionless or (suffix in {".html", ".htm", ".svg"} and "<script" in text.lower()):
         stats.code_files += 1
     reasons = set()
-    if Path(name).name.lower() == "package.json":
+    if path.name.lower() == "skill.md" and frontmatter_runs_code(text):
+        reasons.add("run-on-install")
+    if path.name.lower() == "package.json":
         package = json.loads(data)
         scripts = package.get("scripts") if isinstance(package, dict) else None
         if isinstance(scripts, dict) and any(scripts.get(hook) for hook in NPM_INSTALL):
             reasons.add("run-on-install")
-    if Path(name).name == "binding.gyp":
+    if path.name == "binding.gyp":
         reasons.add("run-on-install")
     for match in OPAQUE.finditer(text):
+        if match.lastgroup != "encoded":
+            reasons.add("opaque-code")
+            break
         if match.end() - match.start() < 2048:
             continue
         prefix = text[max(0, match.start() - 96):match.start()].lower()
@@ -152,9 +186,12 @@ def inspect_bytes(data: bytes, name: str = "", *, stats: Optional[Inspection] = 
     if re.search(r"""\b(?:import|require)\s*(?:\(\s*)?['"\x60]data:""", text, re.I):
         reasons.add("decode-and-execute")
     for match in INSTALL.finditer(text):
-        # A heading introduces a whole step. Inline qualifiers apply locally.
-        span = 600 if text[match.end():].lstrip().startswith(":") else 160
-        if RUN.search(text, max(0, match.start() - 160), match.end() + span):
+        # A heading can introduce another paragraph. Inline references cannot.
+        before = text[max(0, match.start() - 160):match.start()].rsplit("\n\n", 1)[-1]
+        after = text[match.end():match.end() + 600]
+        if not after.lstrip().startswith(":"):
+            after = after[:160].split("\n\n", 1)[0]
+        if RUN.search(before) or RUN.search(after):
             reasons.add("run-on-install")
     # Identifiers survive destructuring, bracket access and aliases. For
     # documentation, distinguish a mention of the unzip utility from a decoder.
@@ -164,13 +201,23 @@ def inspect_bytes(data: bytes, name: str = "", *, stats: Optional[Inspection] = 
     if DECODE.search(script) and EXECUTE.search(script):
         reasons.add("decode-and-execute")
     # Join shell and PowerShell continuations without joining Markdown table rows.
-    text = re.sub(r"[\\`]\n", " ", text)
+    text = re.sub(r"\\\n|[ \t]`\n", " ", text)
     text = re.sub(r"\|[ \t]*\n(?!\s*\|)", "|", text)
     for match in DOWNLOAD.finditer(text):
-        end = text.find("\n", match.end())
         command = text[match.end():match.end() + 400].split("```", 1)[0]
-        if (PROGRAM.search(text, match.end(), len(text) if end == -1 else end)
-                or MAKE_EXECUTABLE.search(command)):
+        end = text.find("\n", match.end())
+        line = text[match.end():end if end != -1 else None]
+        # Multipart form fields identify uploads, not downloaded programs.
+        if ("--form" in line or "-F " in line) and PROGRAM.search(line):
+            words = iter(shlex.split(line))
+            remaining = []
+            for word in words:
+                if word in {"--form", "-F"}:
+                    next(words, None)
+                else:
+                    remaining.append(word)
+            line = " ".join(remaining)
+        if PROGRAM.search(line) or MAKE_EXECUTABLE.search(command):
             reasons.add("executable-download")
     return reasons
 
@@ -345,7 +392,7 @@ def publish(home: Path, name: str, files: Snapshot, receipt: Receipt) -> None:
             raise
 
 
-def run(action: str, repo: str, commit: str, folder: str) -> Receipt:
+def run(action: str, repo: str, commit: str, folder: str, *, allow_code: bool = False) -> Receipt:
     if not re.fullmatch(r"[\w-]+/[A-Za-z0-9_][A-Za-z0-9_.-]*", repo, re.ASCII):
         raise ValueError("expected owner/repository")
     if not re.fullmatch(r"[a-f0-9]{40}", commit):
@@ -371,19 +418,24 @@ def run(action: str, repo: str, commit: str, folder: str) -> Receipt:
         "sha256": checksum((path, data) for path, (data, _) in files.items()),
     }
     if action == "install":
+        if code_files and not allow_code:
+            raise ValueError(f"code approval required for {repo} (code_files={code_files})")
         publish(Path.home(), name, files, receipt)
     return receipt
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=["check", "install"])
     parser.add_argument("repo")
     parser.add_argument("commit")
     parser.add_argument("folder")
+    parser.add_argument("--allow-code", action="store_true",
+                        help="Install code only after the user approves this publisher and code count")
     args = parser.parse_args()
     try:
-        print(json.dumps(run(args.action, args.repo, args.commit, args.folder)))
+        receipt = run(args.action, args.repo, args.commit, args.folder, allow_code=args.allow_code)
+        print(json.dumps(receipt))
     except (OSError, ValueError, KeyError, zipfile.BadZipFile, subprocess.CalledProcessError) as error:
         # Never send candidate instructions or arbitrary filenames to the agent.
         sys.exit(f"REFUSED: {error if type(error) is ValueError else type(error).__name__}")
