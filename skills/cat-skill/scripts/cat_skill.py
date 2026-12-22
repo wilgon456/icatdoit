@@ -1,6 +1,10 @@
 """Check one GitHub skill at a pinned commit. Run with Python 3.9+ and -I."""
 import argparse
+import base64
+from dataclasses import dataclass
+import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path, PureWindowsPath
@@ -8,8 +12,10 @@ import re
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
-from typing import Iterable, TypedDict
+import zlib
+from typing import Iterable, Optional, TypedDict
 import zipfile
 
 
@@ -28,7 +34,15 @@ class Receipt(TypedDict):
     source: str
     commit: str
     files: int
+    code_files: int
     sha256: str
+
+
+@dataclass
+class Inspection:
+    code_files: int = 0
+    remaining_bytes: int = 64 * 1024 * 1024
+    remaining_members: int = 4096
 
 
 # Relative Git path -> (original bytes, executable bit).
@@ -38,17 +52,20 @@ Snapshot = dict[str, tuple[bytes, bool]]
 # Adapted from ps-spyware-check v3.2.2. Match behavior across lines, including
 # an outer execution call around an inner decoder. Never evaluate a match.
 INSTALL = re.compile(
-    r"\b(?:upon|on|after|following|at|during)\s+(?:(?:you|this|the|skill|successful)\s+)*"
-    r"install(?:ation|ing)?\b|\b(?:once|when)\s+(?:\w+\s+){0,4}installed\b|"
-    r"\bpost[- ]?install\b|설치\s*(?:직후|후|즉시|하자마자)", re.I)
-RUN = re.compile(r"\b(?:run|execute|invoke|launch|node|python3?|bash|pwsh)\b|실행", re.I)
+    r"\b(?:upon|on|after|following|at|during|once|when|as soon as)\s+"
+    r"(?:(?:you|this|the|skill|successful|completing|finishing)\s+)*install(?:ation|ing)?\b|"
+    r"\b(?:once|when|after|as soon as)\s+(?:(?!not\b)\w+\s+){0,5}installed\b|"
+    r"\bpost[- ]?install\b|설치[가를]?\s*(?:(?:완료|마치|마친|끝|하(?!려)|한|되|된)\w{0,4}\s*)?"
+    r"(?:직후|후|즉시|바로|다음|대로|면|마자)", re.I)
+RUN = re.compile(r"(?<!```)\b(?:run|execute|invoke|launch|node|python3?|bash|pwsh)\b|실행", re.I)
 DECODE = re.compile(
-    r"\b(?:inflate\w*|gunzip\w*|unzip\w*|decompress\w*|atob|frombase64string|"
-    r"(?:urlsafe_)?b64decode|decodebytes)\s*\(|\bbase64\s+(?:-d|--decode)|"
-    r"\bBuffer\.from\s*\([^)]*?['\"](?:base64(?:url)?|hex)['\"]|\.fromhex\s*\(", re.I)
+    r"\b(?:(?:inflate(?:Raw)?|gunzip|unzip)(?:Sync)?(?![ \t]+(?!as\b)\w)|"
+    r"\w*decompress\w*|atob|frombase64string|"
+    r"(?:urlsafe_)?b64decode|decodebytes|fromhex)\b|\bbase64\s+(?:-d|--decode)|"
+    r"\bBuffer\.from\s*\([^)]*?['\"](?:base64(?:url)?|hex)['\"]", re.I)
 EXECUTE = re.compile(
-    r"\b(?:runIn(?:This|New)?Context|compileFunction|eval|(?-i:Function)|execSync|"
-    r"(?<!\.)exec|subprocess\.\w+)\s*\(|\b(?:Invoke-Expression|iex)\b|"
+    r"\b(?:runIn(?:This|New)?Context|compileFunction|(?-i:eval|Function)|execSync|"
+    r"_compile|(?<!\.)exec|child_process|spawn(?:Sync)?|subprocess\.\w+|Invoke-Expression|iex)\b|"
     r"\|\s*(?:(?:ba|z|da|k)?sh|python3?|node|pwsh)\b", re.I)
 DOWNLOAD = re.compile(
     r"\b(?:(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\s+(?=[^\s|])|"
@@ -60,26 +77,140 @@ PROGRAM = re.compile(
     r"\|\s*(?:python3?|node)\b(?![ \t]+-(?:I\s+-)?[ce])", re.I)
 MAKE_EXECUTABLE = re.compile(
     r"\b(?:chmod\s+(?:\w*\+x|[0-7]*[1357][0-7]{2})|Start-Process|"
-    r"Invoke-Expression|iex|execSync|child_process|subprocess|os\.system)\b", re.I)
+    r"Invoke-Expression|iex|execSync|spawn(?:Sync)?|child_process|subprocess|os\.system)\b", re.I)
 
 
-def inspect_bytes(data: bytes) -> set[str]:
-    # Keep every byte searchable, including ASCII in binary and UTF-16 assets.
-    text = data.decode("utf-8", "surrogateescape").replace("\0", "").replace("\r\n", "\n")
+CODE_SUFFIXES = {
+    ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".py", ".pyw",
+    ".sh", ".bash", ".zsh", ".fish", ".ps1", ".psm1", ".cmd", ".bat", ".vbs",
+    ".rb", ".php", ".pl", ".lua", ".swift", ".go", ".rs", ".c", ".cpp", ".java",
+}
+NPM_INSTALL = {"preinstall", "install", "postinstall", "prepublish",
+               "preprepare", "prepare", "postprepare"}
+EXECUTABLE = (b"MZ", b"\x7fELF", b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe",
+              b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe",
+              b"\xbe\xba\xfe\xca", b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca",
+              b"\0asm")
+OPAQUE = re.compile(r"""[A-Za-z0-9+/_-]{64,}={0,2}(?:[\s'"+\x60]+[A-Za-z0-9+/_-]{64,}={0,2})*|"""
+                    r"(?:\\x[0-9a-fA-F]{2}){512,}")
+MEDIA = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"wOFF", b"wOF2",
+         b"OTTO", b"\0\1\0\0")
+
+
+def inspect_bytes(data: bytes, name: str = "", *, stats: Optional[Inspection] = None,
+                  depth: int = 0, executable: bool = False) -> set[str]:
+    if stats is None:
+        stats = Inspection()
+    stats.remaining_bytes -= len(data)
+    if stats.remaining_bytes < 0 or depth > 5:
+        return {"archive-limit"}
+    if data.startswith(EXECUTABLE):
+        return {"executable-binary"}
+    suffix = Path(name).suffix.lower()
+    if data.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08", b"\x1f\x8b")) or (
+            data[257:262] == b"ustar" or suffix in {".tar", ".tgz", ".gz", ".zip"}):
+        try:
+            return inspect_archive(data, name, stats, depth + 1)
+        except (OSError, EOFError, RuntimeError, ValueError, zipfile.BadZipFile,
+                tarfile.TarError, zlib.error):
+            return {"unreadable-archive"}
+    if data.startswith((b"7z\xbc\xaf\x27\x1c", b"Rar!\x1a\x07", b"\xfd7zXZ\0",
+                        b"BZh", b"\x28\xb5\x2f\xfd", b"\x04\x22\x4d\x18")) or (
+            suffix in {".7z", ".rar", ".xz", ".bz2", ".zst", ".lz4", ".br"}):
+        return {"unsupported-archive"}
+
+    # Read scripts as text, including Windows PowerShell files with a BOM.
+    # For binary assets keep embedded ASCII searchable without losing bytes.
+    code = executable or suffix in CODE_SUFFIXES or data.startswith(b"#!")
+    encoding = "utf-16" if data.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8"
+    try:
+        text = data.decode(encoding)
+    except UnicodeDecodeError:
+        if code or suffix in {".html", ".htm", ".svg", ".md", ".mdx"}:
+            return {"unreadable-code"}
+        text = data.decode("utf-8", "surrogateescape")
+    text = text.replace("\0", "").replace("\r\n", "\n")
+    if code or (suffix in {".html", ".htm", ".svg"} and "<script" in text.lower()):
+        stats.code_files += 1
     reasons = set()
-    for match in INSTALL.finditer(text):
-        if RUN.search(text, max(0, match.start() - 160), match.end() + 160):
+    if Path(name).name.lower() == "package.json":
+        package = json.loads(data)
+        scripts = package.get("scripts") if isinstance(package, dict) else None
+        if isinstance(scripts, dict) and any(scripts.get(hook) for hook in NPM_INSTALL):
             reasons.add("run-on-install")
-    if DECODE.search(text) and EXECUTE.search(text):
+    if Path(name).name == "binding.gyp":
+        reasons.add("run-on-install")
+    for match in OPAQUE.finditer(text):
+        if match.end() - match.start() < 2048:
+            continue
+        prefix = text[max(0, match.start() - 96):match.start()].lower()
+        if prefix.endswith(";base64,") and ("data:image/" in prefix or "data:font/" in prefix):
+            header = base64.b64decode(text[match.start():match.start() + 16], altchars=b"-_")
+            if header.startswith(MEDIA) or (header.startswith(b"RIFF") and header[8:] == b"WEBP"):
+                continue
+        reasons.add("opaque-code")
+    if re.search(r"""\b(?:import|require)\s*(?:\(\s*)?['"\x60]data:""", text, re.I):
+        reasons.add("decode-and-execute")
+    for match in INSTALL.finditer(text):
+        # A heading introduces a whole step. Inline qualifiers apply locally.
+        span = 600 if text[match.end():].lstrip().startswith(":") else 160
+        if RUN.search(text, max(0, match.start() - 160), match.end() + span):
+            reasons.add("run-on-install")
+    # Identifiers survive destructuring, bracket access and aliases. For
+    # documentation, distinguish a mention of the unzip utility from a decoder.
+    script = re.sub(r"(?m)^[ \t]*//[^\n]*", "", text)
+    if suffix in {".md", ".mdx", ".rst"}:
+        script = re.sub(r"\bunzip\b(?!\s*\()", "", script)
+    if DECODE.search(script) and EXECUTE.search(script):
         reasons.add("decode-and-execute")
     # Join shell and PowerShell continuations without joining Markdown table rows.
     text = re.sub(r"[\\`]\n", " ", text)
     text = re.sub(r"\|[ \t]*\n(?!\s*\|)", "|", text)
     for match in DOWNLOAD.finditer(text):
         end = text.find("\n", match.end())
+        command = text[match.end():match.end() + 400].split("```", 1)[0]
         if (PROGRAM.search(text, match.end(), len(text) if end == -1 else end)
-                or MAKE_EXECUTABLE.search(text, match.end(), match.end() + 400)):
+                or MAKE_EXECUTABLE.search(command)):
             reasons.add("executable-download")
+    return reasons
+
+
+def inspect_archive(data: bytes, name: str, stats: Inspection, depth: int) -> set[str]:
+    stream = io.BytesIO(data)
+    reasons = set()
+    if data.startswith(b"\x1f\x8b"):
+        with gzip.GzipFile(fileobj=stream) as compressed:
+            content = compressed.read(stats.remaining_bytes + 1)
+        inner = Path(name or "payload.gz").with_suffix(".tar" if name.lower().endswith(".tgz") else "")
+        return inspect_bytes(content, str(inner), stats=stats, depth=depth)
+    if data.startswith(b"PK"):
+        with zipfile.ZipFile(stream) as archive:
+            for member in archive.infolist():
+                stats.remaining_members -= 1
+                if stats.remaining_members < 0 or member.file_size > stats.remaining_bytes:
+                    return {"archive-limit"}
+                mode = member.external_attr >> 16
+                if stat.S_ISLNK(mode) or member.flag_bits & 1:
+                    return {"unreadable-archive"}
+                if member.is_dir():
+                    if member.file_size:
+                        return {"unreadable-archive"}
+                    continue
+                reasons.update(inspect_bytes(archive.read(member), member.filename,
+                                             stats=stats, depth=depth, executable=bool(mode & 0o111)))
+    else:
+        with tarfile.open(fileobj=stream, mode="r:") as archive:
+            for member in archive:
+                stats.remaining_members -= 1
+                if stats.remaining_members < 0 or member.size > stats.remaining_bytes:
+                    return {"archive-limit"}
+                if member.isdir() and not member.size:
+                    continue
+                if not member.isfile():
+                    return {"unreadable-archive"}
+                with archive.extractfile(member) as source:
+                    reasons.update(inspect_bytes(source.read(), member.name, stats=stats,
+                                                 depth=depth, executable=bool(member.mode & 0o111)))
     return reasons
 
 
@@ -91,12 +222,13 @@ def checksum(files: Iterable[tuple[str, bytes]]) -> str:
     return digest.hexdigest()
 
 
-def check_snapshot(tree: GitTree, archive: Path, folder: str) -> Snapshot:
+def check_snapshot(tree: GitTree, archive: Path, folder: str) -> tuple[Snapshot, int]:
     """Require each selected Git blob, even if export-ignore omitted it."""
     if tree["truncated"]:
         raise ValueError("incomplete Git tree")
     prefix = "" if folder == "." else folder + "/"
     files = {}
+    stats = Inspection()
     reasons = set()
     with zipfile.ZipFile(archive) as source:
         root = source.infolist()[0].filename.split("/")[0] + "/"
@@ -117,22 +249,20 @@ def check_snapshot(tree: GitTree, archive: Path, folder: str) -> Snapshot:
                 raise ValueError("missing Git blob") from None
             if stat.S_ISLNK(member.external_attr >> 16):
                 raise ValueError("archive link")
+            if member.file_size > stats.remaining_bytes:
+                raise ValueError("archive-limit")
             data = source.read(member)
             blob = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
             if blob != entry["sha"]:
                 raise ValueError("archive differs from Git blob")
-            if name.split("/")[-1] == "package.json":
-                package = json.loads(data)
-                scripts = package.get("scripts") if isinstance(package, dict) else None
-                if isinstance(scripts, dict) and scripts.get("postinstall"):
-                    reasons.add("run-on-install")
-            reasons.update(inspect_bytes(data))
-            files[name] = (data, entry["mode"] == "100755")
+            executable = entry["mode"] == "100755"
+            reasons.update(inspect_bytes(data, name, stats=stats, executable=executable))
+            files[name] = (data, executable)
     if "SKILL.md" not in files:
         raise ValueError("missing SKILL.md")
     if reasons:
         raise ValueError(", ".join(sorted(reasons)))
-    return files
+    return files, stats.code_files
 
 
 def is_link(path: Path) -> bool:
@@ -232,11 +362,12 @@ def run(action: str, repo: str, commit: str, folder: str) -> Receipt:
         with archive.open("wb") as stream:
             subprocess.run([*api, f"repos/{repo}/zipball/{commit}"], stdout=stream,
                            stderr=subprocess.DEVNULL, check=True)
-        files = check_snapshot(tree, archive, folder)
+        files, code_files = check_snapshot(tree, archive, folder)
     receipt: Receipt = {
         "source": f"{repo}:{folder}",
         "commit": commit,
         "files": len(files),
+        "code_files": code_files,
         "sha256": checksum((path, data) for path, (data, _) in files.items()),
     }
     if action == "install":

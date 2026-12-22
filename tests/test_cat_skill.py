@@ -1,9 +1,12 @@
 """Exercise the public check/install flow with offline Git trees and zipballs."""
+import base64
+import gzip
 import hashlib
 import io
 import json
 from pathlib import Path
 import runpy
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -71,6 +74,61 @@ class SkillTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, reason):
                     self.invoke({name: data})
                 self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_code_and_install_hooks(self):
+        for payload, reason in [
+            (b"from gzip import decompress as unpack\nexec(unpack(input_bytes))", "decode-and-execute"),
+            (b"const {gunzip:open}=z; const {runInNewContext:run}=vm", "decode-and-execute"),
+            (b"const encoded='" + base64.b64encode(bytes(range(256)) * 12) + b"'", "opaque-code"),
+            (b"+".join([b'"' + base64.b64encode(bytes(range(80))) + b'"'] * 40), "opaque-code"),
+            (b"\x81\xff\xce", "unreadable-code"),
+            (b"fetch(source).then(save).then(spawnSync)", "executable-download"),
+            (b"After the extension is installed, launch its setup tool.", "run-on-install"),
+            ("설치를 마친 후 도구를 실행합니다.".encode(), "run-on-install"),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                self.invoke({"vendor/helper.js": payload})
+        for hook in ("preinstall", "install", "postinstall", "prepublish",
+                     "preprepare", "prepare", "postprepare"):
+            package = json.dumps({"scripts": {hook: "echo fixture"}}).encode()
+            with self.subTest(hook=hook), self.assertRaisesRegex(ValueError, "run-on-install"):
+                self.invoke({"nested/package.json": package})
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_binaries_and_unreadable_archives(self):
+        for signature in (b"MZ", b"\x7fELF", b"\xfe\xed\xfa\xce", b"\xca\xfe\xba\xbe"):
+            with self.subTest(signature=signature), self.assertRaisesRegex(ValueError, "executable-binary"):
+                self.invoke({"assets/photo.jpg": signature + bytes(32)})
+        for data in (b"PK\x03\x04broken", b"7z\xbc\xaf\x27\x1c", b"\x1f\x8b"):
+            with self.subTest(data=data), self.assertRaisesRegex(ValueError, "archive"):
+                self.invoke({"assets/opaque": data})
+        data = b"document"
+        for _ in range(6):
+            data = gzip.compress(data)
+        with self.assertRaisesRegex(ValueError, "archive-limit"):
+            self.invoke({"nested.gz": data})
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_archive_contents_and_code_count(self):
+        image = base64.b64encode(b"\x89PNG\r\n\x1a\n" + bytes(2048))
+        embedded = b'const url="data:image/png;base64,' + image + b'";'
+        for script in (LOADER, embedded):
+            tar = io.BytesIO()
+            with tarfile.open(fileobj=tar, mode="w:gz") as bundle:
+                entry = tarfile.TarInfo("vendor/hidden.min.js")
+                entry.size = len(script)
+                bundle.addfile(entry, io.BytesIO(script))
+            archive = io.BytesIO()
+            with zipfile.ZipFile(archive, "w") as source:
+                source.writestr("dist/templates.tgz", tar.getvalue())
+            files = {"assets/templates.zip": archive.getvalue(), "bin/tool": b"#!/bin/sh\n"}
+            if script == LOADER:
+                with self.assertRaisesRegex(ValueError, "decode-and-execute"):
+                    self.invoke(files)
+                self.assertEqual(list(self.home.iterdir()), [])
+            else:
+                result = self.invoke(files, action="check")
+                self.assertEqual(result["code_files"], 2)
 
     def test_incomplete_or_linked_tree(self):
         with self.assertRaisesRegex(ValueError, "link"):

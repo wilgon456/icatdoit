@@ -26,6 +26,10 @@ export const SKILLS = [
       "Answer how, why and compatibility questions from primary sources with a cited report.",
   },
   {
+    id: "cat-skill",
+    summary: "Find GitHub skills and check their contents before installation.",
+  },
+  {
     id: "cat-write",
     summary: "Explicit /cat-write requests: draft documents and verify sources and reader clarity.",
   },
