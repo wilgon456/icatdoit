@@ -467,6 +467,44 @@
   const runRight = (el, nf, nl, r) => (nl ? null : nf && !hugsRight(el) ? null : r);
   const runNeighbour = (el, dir) => { const s = dir < 0 ? el.previousElementSibling : el.nextElementSibling; return s && s.tagName === el.tagName && visible(s) && (dir < 0 ? sameLine(s, el) : sameLine(el, s)); };
   const rotated = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const t = S(e).transform; if (t && t !== 'none') { const m = t.match(/matrix\(([^,]+),\s*([^,]+)/); if (m && Math.abs(parseFloat(m[2])) > 0.001) return true; } } return false; };
+  // Steps between el and its group whose left edge is wherever the words before them end:
+  // a wrapped nav link, a value after its label. Tracks, fixed widths and icons before el
+  // still make its edge a design decision.
+  function flowSteps(el, group) {
+    const steps = [];
+    for (let e = el; e && e !== group && e !== document.body && e.parentElement; e = e.parentElement) {
+      const ps = S(e.parentElement);
+      const row = ps.display.includes('flex') && !ps.flexDirection.startsWith('column');
+      if (!row && !S(e).display.startsWith('inline')) continue;
+      const q = e.getBoundingClientRect();
+      for (let n = e.previousSibling; n; n = n.previousSibling) {
+        if (n.nodeType !== 3 && n.nodeType !== 1) continue;
+        if (n.nodeType === 1 && (!visible(n) || absolute(n))) continue;
+        if (!WORD.test(n.nodeType === 3 ? n.nodeValue : n.innerText || '')) continue;
+        range.selectNodeContents(n);
+        const c = range.getBoundingClientRect();
+        if (Math.min(c.bottom, q.bottom) - Math.max(c.top, q.top) <= Math.min(c.height, q.height) * 0.5 || q.left < c.right - 1) continue;
+        if (n.nodeType === 1 && !S(n).display.startsWith('inline')) {
+          const ns = S(n);
+          if (n.getBoundingClientRect().right - num(ns.borderRightWidth) - num(ns.paddingRight) - c.right > 1.5) continue; // wider than its words
+        }
+        steps.push(e);
+        break;
+      }
+    }
+    return steps;
+  }
+  const flowsApart = (a, b) => a.flow.some((e) => !e.contains(b.el)) || b.flow.some((e) => !e.contains(a.el));
+  // the edge of an unpainted button is a hit area nobody sees; its text and icon are measured on their own
+  const painted = (el) => { const s = S(el); return color(s.backgroundColor).a > 0.08 || s.backgroundImage !== 'none' || (s.boxShadow && s.boxShadow !== 'none') || visibleBorders(s) > 0; };
+  // an icon centered in its badge or a figure centered in its frame takes its place from the middle
+  const centeredIn = (el) => {
+    const par = el.parentElement; if (!par || par === document.body) return false;
+    const ps = S(par), pr = R(par), q = R(el);
+    const lg = q.x - pr.x - num(ps.borderLeftWidth) - num(ps.paddingLeft), rg = pr.r - num(ps.borderRightWidth) - num(ps.paddingRight) - q.r;
+    return lg > 0.75 && Math.abs(lg - rg) <= 1.5;
+  };
+  const mediaSet = new Set(media), controlSet = new Set(controls);
   const items = [];
   for (const b of blocks) {
     if (b.faint || b.pinned || b.abs || b.centeredBox) continue;
@@ -488,6 +526,8 @@
   for (const el of [...media, ...controls, ...cards]) {
     if (absolute(el) || pinned(el) || rotated(el)) continue; // a deliberately tilted object has no straight edge to align
     if (S(el).display === 'inline' && !el.matches('img,svg,video,canvas,iframe')) continue; // boxed words in a sentence (see above)
+    if (controlSet.has(el) && !painted(el)) continue;
+    if (mediaSet.has(el) && centeredIn(el)) continue;
     const notFirst = runNeighbour(el, -1), notLast = runNeighbour(el, 1);
     if (notFirst && notLast) continue;
     const q = R(el);
@@ -496,7 +536,8 @@
   }
   const byGroup = new Map();
   for (const it of items) { if (!byGroup.has(it.g)) byGroup.set(it.g, []); byGroup.get(it.g).push(it); }
-  const near = (A, B) => A.some((a) => B.some((c) => Math.max(a.y, c.y) - Math.min(a.b, c.b) < 160));
+  for (const it of items) it.flow = flowSteps(it.el, it.g);
+  const near = (a, c) => Math.max(a.y, c.y) - Math.min(a.b, c.b) < 160;
   function edgeMiss(list, key, label) {
     const vals = list.filter((i) => i[key] != null);
     const clusters = [];
@@ -508,8 +549,12 @@
     for (let i = 0; i < clusters.length && n < 3; i++) for (let j = i + 1; j < clusters.length && n < 3; j++) {
       const d = clusters[j].v - clusters[i].v;
       if (d <= 0.75 || d > 6) continue;
-      if (!near(clusters[i].items, clusters[j].items)) continue;
-      const [few, many] = clusters[i].items.length <= clusters[j].items.length ? [clusters[i], clusters[j]] : [clusters[j], clusters[i]];
+      const comparable = (a, c) => near(a, c) && !(key === 'x' && flowsApart(a, c));
+      const A = clusters[i].items.filter((a) => clusters[j].items.some((c) => comparable(a, c)));
+      const B = clusters[j].items.filter((c) => A.some((a) => comparable(a, c)));
+      if (!A.length) continue;
+      const sides = [{ v: clusters[i].v, items: A }, { v: clusters[j].v, items: B }];
+      const [few, many] = clusters[i].items.length <= clusters[j].items.length ? sides : sides.reverse();
       n++;
       add('error', 'align-' + key, `${label}이 ${d.toFixed(1)}px 어긋난다: "${few.items[0].label}"(${Math.round(few.v)})와 "${many.items[0].label}"(${Math.round(many.v)}).`,
         [...few.items.slice(0, 3), many.items[0]].map((it) => target(it.el)), { dx: +d.toFixed(1) });

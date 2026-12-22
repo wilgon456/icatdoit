@@ -163,6 +163,12 @@ try {
     assert.ok(!e.has('align-r') && !e.has('align-x'), `wrapped inline boxes reported as misaligned: ${[...e].join(', ')}`);
   });
 
+  const flow = await run([path.join(FIX, 'align-flow.html'), '--out', out, '--widths', '375', '--no-sheet']);
+  check('a left edge set by the words before it, a hit area or a badge is not a miss; text, tracks and icons a few pixels off are', () => {
+    const hit = flow.results[0].pages[0].findings.filter((f) => f.rule === 'align-x').map((f) => f.targets[0].sel.match(/section#([\w-]+)/)?.[1]);
+    assert.deepEqual([...new Set(hit)].sort(), ['miss-icon', 'miss-text', 'miss-track']);
+  });
+
   const nometa = await run([path.join(FIX, 'nometa.html'), '--out', out, '--widths', '375', '--no-sheet']);
   check('a page without viewport meta is flagged on the phone width', () => {
     assert.ok(rules(nometa.results[0].pages[0], 'error').has('viewport-meta'));
