@@ -1,5 +1,16 @@
 # Release history
 
+## 2026-12-22 · Check GitHub skills before installation (v4.4.0)
+
+- `cat-skill` finds skills on GitHub, checks the publisher and reads the files
+  at a specific commit without running them. It installs only the files it
+  checked and repeats the checks on updates.
+- Text-only skills install directly. If the skill contains code, the agent
+  tells you who published it and how many code files it found, then asks
+  for approval. Approval cannot override a failed check.
+- The checks can miss disguised code or instructions in plain text.
+  A passing result does not guarantee safety.
+
 ## 2026-12-21 · Page openings, copy habits and copied blocks (v4.3.0)
 
 - `cat-design` adds guidance on what belongs on the first screen, what a

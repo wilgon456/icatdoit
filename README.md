@@ -23,7 +23,7 @@ Made by [Tuchi](https://tuchiz.kr).
 icatdoit (formerly Paseobility) is a set of slash skills for agents in Orca and
 Paseo. Orca, Paseo, Codex and Claude Code read the skills from
 `~/.agents/skills` (Claude Code from `~/.claude/skills`). **Current package:
-v4.3.0.** Paseo support is frozen at 0.19.1.
+v4.4.0.** Paseo support is frozen at 0.19.1.
 
 ## Install
 
@@ -161,8 +161,8 @@ bundled skill names that the skills reference against the installed Orca CLI;
 
 ## Upgrading
 
-See the [v4.3.0 release history](docs/release-history.md) for the new
-`cat-design` page guidance and copied-block check.
+See the [v4.4.0 release history](docs/release-history.md) for what
+`cat-skill` checks before installation and when it asks for approval.
 
 **From v3.x to v4.x.** Skills were renamed from `ps-<name>` to `cat-<name>`
 (`/ps-god` is now `/cat-god`); change the old names in your own prompts and
