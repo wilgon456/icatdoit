@@ -43,7 +43,9 @@ proposals, with a sourced or measured basis; do not invent budgets or dates.
 Look up facts yourself. Ask only when the choice is the user's and a wrong
 guess would mean rewriting most of the plan. That is rarely more than three
 questions and often none. For everything else, take your recommendation, list
-it as an assumption the user can change, and write the plan.
+it as an assumption the user can change, and write the plan. Leave spending,
+irreversible steps and promises to customers as open decisions with a
+recommendation, not as assumptions.
 
 Ask in rounds. A round holds the questions that can be answered now; keep one
 that depends on another open answer for the next round. Number each question

@@ -8,7 +8,7 @@ Open **Paseobility** above an existing conversation's input, search for a skill 
 
 - **Planning and writing:** `cat-plan` asks for the decisions only the user can make, each with a recommended answer, then produces one grounded plan with testable criteria. `cat-write` drafts reader-facing documents, traces facts to sources and reviews clarity; it loads only the style guide for the output language.
 - **Design and task execution:** `cat-design` starts from a brief, reviews the visual result and checks phone, tablet and desktop layouts. Explicit `cat-god` requests set completion criteria as check commands and report their actual output as evidence.
-- **Research and sharing:** `cat-research` answers how, why and compatibility questions from code, history and official docs with a cited report. `cat-share` shares files through a private Git repository.
+- **Research and sharing:** `cat-research` answers how, why and compatibility questions from code, history and official docs, and gathers what users report, with citations. `cat-share` shares files through a private Git repository.
 
 ## Setup and updates
 
