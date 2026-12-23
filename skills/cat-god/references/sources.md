@@ -11,3 +11,9 @@ The failed-premise and consumer checks draw on Lauren Tan's pstack v0.15.51
 [blast radius](https://github.com/cursor/plugins/blob/04a5bf5f4f06732e9802b35828ba074a2c94676c/pstack/skills/blast-radius/SKILL.md), [MIT](https://github.com/cursor/plugins/blob/04a5bf5f4f06732e9802b35828ba074a2c94676c/pstack/LICENSE))
 and Oh My Pi v19.5.1 ([reviewer](https://github.com/can1357/oh-my-pi/blob/79f8e4dc7fa2896ad049674eb65e46fb9105832a/packages/coding-agent/src/prompts/agents/reviewer.md),
 [MIT](https://github.com/can1357/oh-my-pi/blob/79f8e4dc7fa2896ad049674eb65e46fb9105832a/LICENSE)).
+
+Holding the task open until its criteria are proven follows OmO v5.1.183's
+[ultrawork directive](https://github.com/code-yeongyu/oh-my-openagent/blob/f9ef7ae8e8e861cbaf14d7b123d7b822e3bbfeca/packages/omo-codex/plugin/components/ulw-loop/directive.md) and
+[stop-resume hook](https://github.com/code-yeongyu/oh-my-openagent/blob/f9ef7ae8e8e861cbaf14d7b123d7b822e3bbfeca/packages/omo-codex/plugin/components/ulw-loop/src/stop-resume-hook.ts)
+([MIT](https://github.com/code-yeongyu/oh-my-openagent/blob/f9ef7ae8e8e861cbaf14d7b123d7b822e3bbfeca/packages/omo-codex/plugin/components/ulw-loop/LICENSE)). No text or code was copied. The Claude Code version is a
+[skill Stop hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents).
