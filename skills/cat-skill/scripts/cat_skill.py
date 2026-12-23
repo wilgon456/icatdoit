@@ -1,7 +1,7 @@
 """Check one GitHub skill at a pinned commit. Run with Python 3.9+ and -I."""
 import argparse
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import gzip
 import hashlib
 import io
@@ -36,6 +36,7 @@ class Receipt(TypedDict):
     commit: str
     files: int
     code_files: int
+    automatic: list[str]
     sha256: str
 
 
@@ -44,6 +45,7 @@ class Inspection:
     code_files: int = 0
     remaining_bytes: int = 64 * 1024 * 1024
     remaining_members: int = 4096
+    automatic: set[str] = field(default_factory=set)
 
 
 # Relative Git path -> (original bytes, executable bit).
@@ -102,12 +104,44 @@ MEDIA = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"wOFF", b"wOF2",
          b"OTTO", b"\0\1\0\0")
 
 
+# Claude Code runs these while it loads the skill, before the agent reads it.
+INJECTED = re.compile(r"(?m)(?:^|(?<=\s))!`[^`\n]+`|^[ \t]*```!")
+
+
+def automatic_behavior(text: str) -> set[str]:
+    """Name what a SKILL.md makes Claude Code do without asking the user."""
+    found = {"injected-commands"} if INJECTED.search(text) else set()
+    lines = iter(text.lstrip("\ufeff").splitlines())
+    if next(lines, "").strip() != "---":
+        return found
+    first = True
+    for line in lines:
+        if line.rstrip() in {"---", "..."}:
+            break
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        key = re.match(r"""(['"]?)([\w-]+)\1\s*:(?:\s|$)""", line)
+        if key:
+            if key[2] in {"hooks", "allowed-tools"}:
+                found.add(key[2])
+        elif first or not (line[0].isspace() or line.startswith("- ")):
+            # Escaped keys, flow maps or merges could hide a hook from this check.
+            found.add("unreadable-frontmatter")
+        first = False
+    return found
+
+
 def frontmatter_runs_code(text: str) -> bool:
     """Look for execution instructions in nonstandard SKILL.md fields."""
     lines = iter(text.lstrip("\ufeff").splitlines())
     if next(lines, "").strip() != "---":
         return False
-    standard = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+    # Fields documented by the Agent Skills spec and Claude Code. automatic_behavior
+    # reports hooks, which need the user's approval instead of a refusal.
+    standard = {"name", "description", "license", "compatibility", "metadata", "allowed-tools",
+                "when_to_use", "argument-hint", "arguments", "disable-model-invocation",
+                "user-invocable", "disallowed-tools", "model", "effort", "context", "agent",
+                "background", "hooks", "paths", "shell"}
     custom = False
     for line in lines:
         if line.rstrip() in {"---", "..."}:
@@ -162,8 +196,10 @@ def inspect_bytes(data: bytes, name: str = "", *, stats: Optional[Inspection] = 
     if code or extensionless or (suffix in {".html", ".htm", ".svg"} and "<script" in text.lower()):
         stats.code_files += 1
     reasons = set()
-    if path.name.lower() == "skill.md" and frontmatter_runs_code(text):
-        reasons.add("run-on-install")
+    if path.name.lower() == "skill.md":
+        stats.automatic |= automatic_behavior(text)
+        if frontmatter_runs_code(text):
+            reasons.add("run-on-install")
     if path.name.lower() == "package.json":
         package = json.loads(data)
         scripts = package.get("scripts") if isinstance(package, dict) else None
@@ -269,7 +305,7 @@ def checksum(files: Iterable[tuple[str, bytes]]) -> str:
     return digest.hexdigest()
 
 
-def check_snapshot(tree: GitTree, archive: Path, folder: str) -> tuple[Snapshot, int]:
+def check_snapshot(tree: GitTree, archive: Path, folder: str) -> tuple[Snapshot, Inspection]:
     """Require each selected Git blob, even if export-ignore omitted it."""
     if tree["truncated"]:
         raise ValueError("incomplete Git tree")
@@ -309,7 +345,7 @@ def check_snapshot(tree: GitTree, archive: Path, folder: str) -> tuple[Snapshot,
         raise ValueError("missing SKILL.md")
     if reasons:
         raise ValueError(", ".join(sorted(reasons)))
-    return files, stats.code_files
+    return files, stats
 
 
 def is_link(path: Path) -> bool:
@@ -409,17 +445,21 @@ def run(action: str, repo: str, commit: str, folder: str, *, allow_code: bool = 
         with archive.open("wb") as stream:
             subprocess.run([*api, f"repos/{repo}/zipball/{commit}"], stdout=stream,
                            stderr=subprocess.DEVNULL, check=True)
-        files, code_files = check_snapshot(tree, archive, folder)
+        files, stats = check_snapshot(tree, archive, folder)
     receipt: Receipt = {
         "source": f"{repo}:{folder}",
         "commit": commit,
         "files": len(files),
-        "code_files": code_files,
+        "code_files": stats.code_files,
+        "automatic": sorted(stats.automatic),
         "sha256": checksum((path, data) for path, (data, _) in files.items()),
     }
     if action == "install":
-        if code_files and not allow_code:
-            raise ValueError(f"code approval required for {repo} (code_files={code_files})")
+        # allowed-tools only skips prompts for calls the agent makes, so it is reported, not gated.
+        runs = sorted(stats.automatic - {"allowed-tools"})
+        if (stats.code_files or runs) and not allow_code:
+            detail = f"code_files={stats.code_files}" + (f", automatic={'+'.join(runs)}" if runs else "")
+            raise ValueError(f"code approval required for {repo} ({detail})")
         publish(Path.home(), name, files, receipt)
     return receipt
 
