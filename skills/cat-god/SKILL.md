@@ -6,6 +6,21 @@ description: >-
   command, and report the actual commands and output as evidence. Ordinary
   coding, planning and session resumption do not trigger it.
 disable-model-invocation: true
+hooks:
+  Stop:
+    - hooks:
+        - type: prompt
+          prompt: >-
+            A /cat-god task was started earlier in this session. Decide whether
+            the turn may end, using the hook input and the conversation:
+            $ARGUMENTS
+            Return ok true when every completion criterion of the latest
+            cat-god task is reported with the check that was run and its actual
+            result, when the turn asks the user for a decision or permission or
+            names a blocker only the user can clear, when background work is
+            still running, or when the user cancelled the task or moved on to
+            something else. Otherwise return ok false and name the criterion
+            that is unmet or unchecked.
 ---
 
 # cat-god
@@ -31,9 +46,11 @@ Use existing project checks. For results observable only on a surface such as
 a rendered page or installed app, name what you will open and what it must
 show. For analysis or writing, inspect the deliverable itself.
 
-In Claude Code the user can hold the session to these criteria with
-`/goal <condition>` (https://code.claude.com/docs/en/goal); a separate model
-judges the condition from the transcript after each turn.
+The task stays open until every criterion is proven. In Claude Code this
+skill's Stop hook checks that when a turn ends. Where a `create_goal` tool
+exists (Codex), register the goal and these criteria with it now; invoking
+this skill is the user's explicit request to do so. Mark the goal complete
+only when every criterion is proven.
 
 ## 3. Work, checking each criterion
 
