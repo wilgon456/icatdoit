@@ -1,5 +1,24 @@
 # Release history
 
+## 2026-12-23 · Pixel contrast, load failures and stricter sharing (v4.8.0)
+
+- `cat-design` measures contrast against the pixels behind the text, so it
+  covers images, gradients, overlapping layers, inline colors and
+  placeholders. It also reports text past its box, broken images, failed
+  files, script errors and HTTP error responses. A run no longer hangs after
+  the browser exits. Existing pages can show new errors; rerun with
+  `--update-baseline` if you use a baseline.
+- `cat-god` no longer ends on "Found the cause. Shall I fix it?". It still
+  stops for a real decision or a blocker.
+- `cat-share` refuses more credential formats, checks `--note` and UTF-16
+  files, and works when commit signing is on.
+- `cat-skill` reports hooks, injected commands and `allowed-tools`. A skill
+  with hooks or injected commands needs `--allow-code`.
+- `cat-research` reads full GitHub Discussions and Discourse threads and does
+  not count a block page as read.
+- The gaps were found by reading the code of Oh My Pi (MIT) and
+  oh-my-openagent. No source code is copied.
+
 ## 2026-12-23 · cat-god keeps going until its criteria are proven (v4.7.0)
 
 - In Claude Code, `/cat-god` checks for unmet completion criteria when a turn
