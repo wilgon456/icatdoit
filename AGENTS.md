@@ -73,8 +73,9 @@ package build is required.
 ## Consolidated skill migration
 
 The package contains six skills. v4.0.0 renamed the skills from `ps-<name>`
-to `cat-<name>` and removed nine; see `docs/scope.md`. `cat-plan` and `cat-write` are explicit-only
-planning and writing harnesses; install either with `--skill <name>` (PowerShell:
+to `cat-<name>` and removed nine; see `docs/scope.md`. `cat-plan` is an explicit-only
+planning harness and `cat-write` a writing skill that also runs on ordinary
+document requests; install either with `--skill <name>` (PowerShell:
 `-Skill <name>`). They retain their own evidence checks. `cat-god` is explicit-only task execution
 against check-command criteria; install it alone with
 `./scripts/paseobility-init.sh --skill cat-god --no-context` (Windows:

@@ -31,7 +31,7 @@ export const SKILLS = [
   },
   {
     id: "cat-write",
-    summary: "Explicit /cat-write requests: draft documents and verify sources and reader clarity.",
+    summary: "Draft and revise documents, and verify sources and reader clarity.",
   },
 ] as const;
 

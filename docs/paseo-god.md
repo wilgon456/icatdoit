@@ -21,7 +21,7 @@ references, and the `god-run.mjs` record helper and its template were removed.
 A 2026-12-10 review of skill and harness research found that written procedure
 was rarely followed (`RUN.md` was used in 0 of 12 measured runs) and that
 executable completion checks, direct inspection of results and a separate
-reviewer were what helped. `cat-god`, `cat-plan` and `cat-write` also set
+reviewer were what helped. `cat-god` and `cat-plan` also set
 `disable-model-invocation: true`, so Claude Code does not load them on its own.
 
 The sections below describe earlier versions.
@@ -226,7 +226,7 @@ v4.1.0부터 `/cat-god` 본문은 네 단계입니다. 목표와 범위를 정�
 `/goal <조건>`으로 걸 수 있습니다. 작업 기록은 다른 세션·에이전트가 이어받을
 때만, 독립 검토는 어려운 작업에서만 씁니다. 압축/지속 실행 구분, 학습 후보,
 고정 비용 절, 절차 참조 7개, 기록 도우미 `god-run.mjs`와 템플릿은 뺐습니다.
-`cat-god`·`cat-plan`·`cat-write`는 `disable-model-invocation: true`로 Claude가
+`cat-god`·`cat-plan`은 `disable-model-invocation: true`로 Claude가
 스스로 부르지 않습니다. 아래는 그 전 버전 설명입니다.
 
 `/cat-god`를 명시 호출하면 완료 조건을 정하고 필요한 디버깅·리뷰·실험

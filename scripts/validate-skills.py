@@ -20,7 +20,7 @@ def validate_ps_write(skill):
         if not (skill / path).is_file():
             errors.append(f'cat-write: required file missing: {path.as_posix()}')
 
-    for filename in ('SKILL.md', 'references/korean-style.md'):
+    for filename in ('SKILL.md', 'references/korean-style.md', 'references/english-style.md'):
         source = skill / filename
         if not source.is_file():
             errors.append(f'cat-write: required file missing: {filename}')

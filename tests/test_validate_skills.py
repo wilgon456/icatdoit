@@ -78,11 +78,13 @@ class PsWriteTests(unittest.TestCase):
         shutil.copytree(self.source, self.skill)
 
     def test_vendored_references_match_pinned_hashes(self):
-        vendor = self.skill / 'vendor/humanize-korean'
+        vendor = self.skill / 'vendor'
         expected = {
-            'quick-rules.md': '7a8e66c7b9326c1df7413f7a5662d69e89907591e16ba740e5746bf01f544b85',
-            'rewriting-playbook.md': '1f949bb902e6d22027a297c7e820df54a0c14e304e451a607249704dd5e0b381',
-            'LICENSE': '4cc7e8c439fe42f09d98457599c129ea6df9e5d0e622750d75952b441a38343f',
+            'humanize-korean/quick-rules.md': 'a4e41dad3a7cd341ac7119912257d6a679efe297aa7374feb71dff6e807997eb',
+            'humanize-korean/rewriting-playbook.md': '7d971030630db120dbfd83b59874b9a88f484c6dec372972f34574730e17da5f',
+            'humanize-korean/LICENSE': '4cc7e8c439fe42f09d98457599c129ea6df9e5d0e622750d75952b441a38343f',
+            'humanizer/GUIDE.md': 'c9eeeb780531b412312b4649be974920306daa8676568e1be7ba7fddf33cb5d5',
+            'humanizer/LICENSE': '4ac4810254ab36d45419141aeb8e69bf50652cfafe5b2dab947d06d44e5cbf96',
         }
         for filename, digest in expected.items():
             with self.subTest(filename=filename):
@@ -99,10 +101,11 @@ class PsWriteTests(unittest.TestCase):
                               validator.validate_ps_write(self.skill))
                 shutil.copyfile(self.source / path, copy)
 
-    def test_validator_rejects_broken_links_in_both_entry_points(self):
+    def test_validator_rejects_broken_links_in_entry_points(self):
         for filename, target in (
             ('SKILL.md', 'references/korean-style.md'),
             ('references/korean-style.md', '../vendor/humanize-korean/quick-rules.md'),
+            ('references/english-style.md', '../vendor/humanizer/GUIDE.md'),
         ):
             with self.subTest(filename=filename):
                 path = self.skill / filename

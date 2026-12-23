@@ -21,9 +21,9 @@ export const WORKFLOWS = [
     id: "cat-write",
     icon: "FolderSearch",
     glyph: "W",
-    en: { title: "Draft and revise documents", hint: "Explicit request: sources and reader checks" },
+    en: { title: "Draft and revise documents", hint: "Sources, style rules and reader checks" },
     title: "문서 작성·다듬기",
-    hint: "명시 요청으로 출처와 독자 기준 점검",
+    hint: "출처, 문체, 독자 기준 점검",
     placeholder: "예: /cat-write 이 자료로 고객 안내문을 써줘…",
   },
   {

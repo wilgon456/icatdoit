@@ -141,9 +141,9 @@ LeaderboardCoup 공격은 예전 검사기가 건너뛰던 폴더에 로더를 �
 | --- | --- |
 | `/cat-god` | 명시 호출 작업 모드: 완료 기준을 검사 명령으로, 실제 출력으로 증거 보고 |
 | `/cat-plan` | 명시 호출 기획: 현재 상태, 선택지, 검증 가능한 기준, 위험을 담은 Markdown 기획서 하나 |
-| `/cat-write` | 명시 호출 문서 작성: 근거 추적, 한국어 초안은 고정한 `humanize-korean` 규칙으로 다듬음 |
+| `/cat-write` | 남에게 보일 문서 작성: 근거를 추적하고, 한국어는 `humanize-korean`, 영어는 Humanizer의 고정한 규칙으로 다듬음 |
 
-`cat-god`, `cat-plan`, `cat-write`는 이름을 불렀을 때만 동작합니다. 이 모음에 무엇을
+`cat-god`와 `cat-plan`은 이름을 불렀을 때만 동작합니다. 이 모음에 무엇을
 넣는지, v4.0.0에서 스킬 9개를 왜 뺐는지는 [docs/scope.ko.md](docs/scope.ko.md)에
 있습니다.
 
@@ -227,6 +227,8 @@ Paseo 버전은 확인하지 않습니다. [플러그인 개요](plugin/OVERVIEW
 
 - `cat-design`은 제3자 가이드와 데이터를 [디자인 출처](skills/cat-design/vendor/SOURCES.md)에
   적은 라이선스로 포함합니다.
-- `cat-write`는 `humanize-korean` 참고 문서 두 개를 원 저장소의
-  [MIT 라이선스](skills/cat-write/vendor/humanize-korean/LICENSE)로 포함합니다
-  ([출처](skills/cat-write/vendor/humanize-korean/SOURCES.md)).
+- `cat-write`는 `humanize-korean` 참고 문서 두 개
+  ([MIT 라이선스](skills/cat-write/vendor/humanize-korean/LICENSE),
+  [출처](skills/cat-write/vendor/humanize-korean/SOURCES.md))와 Humanizer 안내서
+  ([MIT 라이선스](skills/cat-write/vendor/humanizer/LICENSE),
+  [출처](skills/cat-write/vendor/humanizer/SOURCES.md))를 포함합니다.
