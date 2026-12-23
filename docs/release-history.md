@@ -1,5 +1,17 @@
 # Release history
 
+## 2026-12-23 · User reports in research, costly choices in plans (v4.6.0)
+
+- `cat-research` also answers what people who use a product think of it. It
+  looks at Hacker News, GitHub issues, Reddit, reviews and Korean communities,
+  and says which source it could not read.
+- It opens a page before citing it, counts repeated copies of one source once
+  and looks for evidence against its conclusion.
+- Short research answers go in the reply instead of a new file.
+- `cat-plan` asks about spending, irreversible steps and promises to customers
+  instead of listing them as assumptions.
+- The changes adapt ideas from Hermes Agent and lazycodex (both MIT).
+
 ## 2026-12-23 · Planning and writing skills start on their own (v4.5.0)
 
 - `cat-plan` starts when you ask for a plan and `cat-write` when you ask for a
