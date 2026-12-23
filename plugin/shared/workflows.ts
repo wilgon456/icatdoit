@@ -12,9 +12,9 @@ export const WORKFLOWS = [
     id: "cat-plan",
     icon: "Target",
     glyph: "P",
-    en: { title: "Write a plan", hint: "Explicit request: evidence and testable phases" },
+    en: { title: "Write a plan", hint: "Decisions, evidence and testable phases" },
     title: "계획서 작성",
-    hint: "명시 요청으로 근거와 검증 가능한 단계 정리",
+    hint: "정할 것, 근거, 검증 가능한 단계 정리",
     placeholder: "예: /cat-plan 서비스 개선 계획서를 써줘…",
   },
   {
