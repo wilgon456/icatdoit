@@ -14,7 +14,7 @@ export const SKILLS = [
   },
   {
     id: "cat-plan",
-    summary: "Explicit /cat-plan requests: ground a plan in evidence and testable criteria.",
+    summary: "Settle open decisions, then ground a plan in evidence and testable criteria.",
   },
   {
     id: "cat-share",

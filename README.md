@@ -143,10 +143,10 @@ candidate. A pass does not prove safety.
 | Skill | Use |
 | --- | --- |
 | `/cat-god` | Explicit task mode: completion criteria as check commands, evidence from their actual output |
-| `/cat-plan` | Explicit planning: one Markdown plan with current state, options, testable criteria and risks |
+| `/cat-plan` | Asks the decisions only you can make, each with a recommended answer, then writes one plan with current state, options, testable criteria and risks |
 | `/cat-write` | Reader-facing documents with source tracing; drafts follow pinned style rules, `humanize-korean` for Korean and Humanizer for English |
 
-`cat-god` and `cat-plan` run only when called by name. What belongs in
+`cat-god` runs only when called by name. What belongs in
 this set, and why nine skills were removed in v4.0.0, is in
 [docs/scope.md](docs/scope.md).
 
