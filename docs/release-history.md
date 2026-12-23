@@ -1,5 +1,20 @@
 # Release history
 
+## 2026-12-23 · Planning and writing skills start on their own (v4.5.0)
+
+- `cat-plan` starts when you ask for a plan and `cat-write` when you ask for a
+  document. Neither needs to be called by name. `cat-god` still does.
+- `cat-plan` asks only about choices that would change most of the plan, and
+  gives a recommended answer with each question. It lists the rest as
+  assumptions you can change. The approach is adapted from the `grilling`
+  skill in mattpocock/skills (MIT).
+- Both skills put short results in the reply instead of a new file.
+- `cat-write` uses newer humanize-korean rules for Korean and bundles
+  Humanizer 5.0.2 for English. It leaves out content you did not ask for.
+- `cat-design` updates its bundled UX rules to 141. In `design-check`,
+  `align-x` no longer reports left edges set by text length, unpainted button
+  areas or centering inside a badge.
+
 ## 2026-12-22 · Check GitHub skills before installation (v4.4.0)
 
 - `cat-skill` finds skills on GitHub, checks the publisher and reads the files
