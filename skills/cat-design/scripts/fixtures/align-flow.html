@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>글자 길이가 정한 왼쪽 선과 어긋난 왼쪽 선</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 16px; line-height: 1.5; color: #1f2328; word-break: keep-all; }
+  section { padding: 24px 16px; }
+  p, h2 { margin: 0; }
+  h2 { font-size: 20px; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .wrap i { font-style: normal; display: block; height: 48px; line-height: 48px; }
+  .row { display: flex; gap: 8px; height: 48px; align-items: center; }
+  .bare { width: 48px; height: 48px; margin-left: -4px; padding: 12px; border: 0; background: none; color: inherit; display: block; }
+  .bare svg { display: block; margin-left: 4px; }
+  .badge { width: 28px; height: 28px; border-radius: 14px; background: #0b6b4f; color: #fff; display: flex; align-items: center; justify-content: center; }
+  .label { flex: none; width: 96px; }
+</style>
+</head>
+<body>
+<!-- the words before each item decide its left edge -->
+<section id="flow-wrap"><div class="wrap" style="width: 200px">
+  <i><span style="display:block;width:60px">소개</span></i><i>문의</i><i style="width:100%;height:0"></i>
+  <i><span style="display:block;width:64px">환불</span></i><i>약관</i>
+</div></section>
+<section id="flow-value">
+  <div class="row"><b><span style="display:block;width:40px">남음</span></b><div>14장</div></div>
+  <div class="row"><b><span style="display:block;width:44px">지급</span></b><div>20장</div></div>
+</section>
+<!-- nobody sees these edges -->
+<section id="hit-area"><h2>즐겨찾기</h2><button class="bare" aria-label="즐겨찾기에 추가"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="currentColor"/></svg></button></section>
+<section id="badge"><div class="badge"><svg width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="currentColor"/></svg></div><p>세 명이 함께 봤다</p></section>
+<!-- planted: these left edges are design decisions and miss by a few pixels -->
+<section id="miss-text"><h2>이번 주 정리</h2><p style="padding-left: 4px">월요일에 다시 확인한다</p></section>
+<section id="miss-track">
+  <div class="row"><div class="label">담당</div><div>운영팀</div></div>
+  <div class="row"><div class="label" style="width: 100px">마감</div><div>금요일</div></div>
+</section>
+<section id="miss-icon">
+  <div class="row"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="currentColor"/></svg><div>예약 확인</div></div>
+  <div class="row"><svg width="24" height="24" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="currentColor"/></svg><div>결제 내역</div></div>
+</section>
+</body>
+</html>
