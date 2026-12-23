@@ -144,9 +144,9 @@ candidate. A pass does not prove safety.
 | --- | --- |
 | `/cat-god` | Explicit task mode: completion criteria as check commands, evidence from their actual output |
 | `/cat-plan` | Explicit planning: one Markdown plan with current state, options, testable criteria and risks |
-| `/cat-write` | Explicit writing: reader-facing documents with source tracing; Korean drafts use a pinned `humanize-korean` rulebook |
+| `/cat-write` | Reader-facing documents with source tracing; drafts follow pinned style rules, `humanize-korean` for Korean and Humanizer for English |
 
-`cat-god`, `cat-plan` and `cat-write` run only when called by name. What belongs in
+`cat-god` and `cat-plan` run only when called by name. What belongs in
 this set, and why nine skills were removed in v4.0.0, is in
 [docs/scope.md](docs/scope.md).
 
@@ -235,6 +235,8 @@ to then, and newer Paseo releases are not checked. See the
 
 - `cat-design` bundles third-party guides and data under the licenses in
   [design sources](skills/cat-design/vendor/SOURCES.md).
-- `cat-write` bundles two `humanize-korean` references under the upstream
-  [MIT license](skills/cat-write/vendor/humanize-korean/LICENSE)
-  ([sources](skills/cat-write/vendor/humanize-korean/SOURCES.md)).
+- `cat-write` bundles two `humanize-korean` references
+  ([MIT license](skills/cat-write/vendor/humanize-korean/LICENSE),
+  [sources](skills/cat-write/vendor/humanize-korean/SOURCES.md)) and the Humanizer guide
+  ([MIT license](skills/cat-write/vendor/humanizer/LICENSE),
+  [sources](skills/cat-write/vendor/humanizer/SOURCES.md)).
