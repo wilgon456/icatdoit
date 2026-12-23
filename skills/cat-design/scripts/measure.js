@@ -2,7 +2,7 @@
 // rendered page; returns { meta, stats, findings, content }. No dependencies, no network.
 // Rects are document coordinates (scroll offset added). Levels: "error" must be
 // fixed before UI work is called done; "warn" needs a fix or a stated reason.
-(opts) => {
+async (opts) => {
   opts = opts || {};
   const W = document.documentElement.clientWidth || window.innerWidth; // layout viewport; innerWidth grows when mobile Chrome zooms out over wide content
   const DEVICE = opts.deviceWidth || W; // real device width; W is the layout viewport
@@ -190,6 +190,7 @@
   for (const [el, nodes] of blockMap) {
     const s = S(el);
     const rects = [];
+    const runs = new Map(); // text parent -> line rects; an inline child can have its own color
     for (const n of nodes) {
       // text inside an inline chip (<code>, <mark>, a badge) starts, to the eye, at the chip's edge rather than at the glyph
       let chipLeft = null;
@@ -202,6 +203,8 @@
       for (const q of range.getClientRects()) {
         if (!(q.width > 0.5 && q.height > 0.5)) continue;
         const rq = { x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, r: q.right + scrollX, b: q.bottom + scrollY };
+        if (!runs.has(n.parentElement)) runs.set(n.parentElement, []);
+        runs.get(n.parentElement).push({ ...rq });
         if (first && chipLeft !== null && chipLeft < rq.x && rq.x - chipLeft <= 16) { rq.x = chipLeft; rq.w = rq.r - rq.x; }
         first = false;
         rects.push(rq);
@@ -245,7 +248,7 @@
     const selfCentered = (s.display.includes('flex') && ((!s.flexDirection.startsWith('column') && s.justifyContent === 'center') || (s.flexDirection.startsWith('column') && s.alignItems === 'center')))
       || (s.display.includes('grid') && (s.justifyItems === 'center' || s.justifyContent === 'center'));
     blocks.push({
-      el, s, nodes, rects, lines, text, box, centeredBox, rightAnchored, ownBox, selfCentered,
+      el, s, nodes, rects, runs, lines, text, box, centeredBox, rightAnchored, ownBox, selfCentered,
       fs, lh: lineHeightPx(s), weight: num(s.fontWeight, 400),
       align: s.textAlign, heading: isHeading(el, s),
       hangulRatio: letters ? hangul / letters : 0, hangul: hangul > 0,
@@ -287,8 +290,8 @@
 
   // ---------- E: text overlap ----------
   const solid = blocks.filter((b) => !b.faint && !b.pinned);
-  // Lines hidden by an overflow-clipping box (line-clamp, max-height + overflow:hidden)
-  // are never drawn, so they cannot collide with the next element. Unintended
+  // Lines hidden by a clipping or scrolling box (line-clamp, max-height + overflow:hidden,
+  // a terms box with overflow:auto) are not drawn, so they cannot collide with the next element. Unintended
   // clipping is still reported by text-clipped, which uses the unfiltered rects.
   const clipBoxes = new Map();
   const clipBoxOf = (el) => {
@@ -296,8 +299,8 @@
     const c = { x: -Infinity, y: -Infinity, r: Infinity, b: Infinity };
     for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement || e.getRootNode().host || null) {
       const es = S(e);
-      const hx = es.overflowX === 'hidden' || es.overflowX === 'clip';
-      const hy = es.overflowY === 'hidden' || es.overflowY === 'clip';
+      const hx = es.overflowX !== 'visible';
+      const hy = es.overflowY !== 'visible';
       if (!hx && !hy) continue;
       const q = R(e);
       if (hx) { c.x = Math.max(c.x, q.x); c.r = Math.min(c.r, q.r); }
@@ -306,9 +309,13 @@
     clipBoxes.set(el, c);
     return c;
   };
-  const drawn = (b, q) => { const c = clipBoxOf(b.el); return Math.min(q.b, c.b) - Math.max(q.y, c.y) > 1 && Math.min(q.r, c.r) - Math.max(q.x, c.x) > 1; };
+  const drawn = (b, q) => { // the part of a line rect left after clipping, or null
+    const c = clipBoxOf(b.el);
+    const d = { x: Math.max(q.x, c.x), y: Math.max(q.y, c.y), r: Math.min(q.r, c.r), b: Math.min(q.b, c.b) };
+    return d.b - d.y > 1 && d.r - d.x > 1 ? d : null;
+  };
   const flat = [];
-  solid.forEach((b, i) => b.rects.forEach((q) => { if (drawn(b, q)) flat.push({ i, q }); }));
+  solid.forEach((b, i) => b.rects.forEach((r) => { const q = drawn(b, r); if (q) flat.push({ i, q }); }));
   flat.sort((a, b) => a.q.y - b.q.y);
   const overlapPairs = new Set();
   for (let a = 0; a < flat.length && overlapPairs.size < 20; a++) {
@@ -352,28 +359,132 @@
     }
   }
 
-  // ---------- E: contrast ----------
-  const contrastGroups = new Map();
-  let unknownBg = 0;
+  // ---------- E: text outside its painted box ----------
+  // A nowrap label past its button or a paragraph below a fixed-height card. Only the right and
+  // bottom sides: a negative margin or an absolutely placed badge leaves the box on purpose.
   for (const b of blocks) {
-    if (b.faint || b.el.closest('[disabled],[aria-disabled="true"]')) continue;
-    const bg = background(b.el);
-    if (bg.unknown) { unknownBg++; continue; }
-    let fg = color(b.s.color);
-    if (fg.a < 1) fg = over(fg, bg.color);
-    const op = opacity(b.el);
-    if (op < 1) fg = { r: fg.r * op + bg.color.r * (1 - op), g: fg.g * op + bg.color.g * (1 - op), b: fg.b * op + bg.color.b * (1 - op), a: 1 };
-    const large = b.fs >= 24 || (b.fs >= 18.66 && b.weight >= 700);
-    const need = large ? 3 : 4.5;
-    const cr = ratio(fg, bg.color);
-    if (cr + 1e-6 < need) {
-      const key = hex(fg) + '/' + hex(bg.color) + '/' + need;
-      if (!contrastGroups.has(key)) contrastGroups.set(key, { fg: hex(fg), bg: hex(bg.color), cr, need, els: [] });
-      contrastGroups.get(key).els.push(b.el);
+    if (b.faint || b.abs) continue;
+    for (let e = b.el; e && e !== document.body && e !== document.documentElement; e = parentOf(e)) {
+      const es = S(e);
+      if (es.overflowX !== 'visible' || es.overflowY !== 'visible') break; // clipped text is reported above
+      if (cardLike(e)) {
+        const q = R(e);
+        const right = Math.round(b.ink.r - q.r), down = Math.round(b.ink.b - q.b);
+        if (right > b.fs * 0.25 && b.ink.x < q.r || down > b.fs * 0.5 && b.ink.y < q.b) add('error', 'text-spill', `글자가 배경·테두리 밖으로 ${right > b.fs * 0.25 ? `오른쪽 ${right}px` : `아래 ${down}px`} 빠져나왔다.`, [target(b.el), ...(e === b.el ? [] : [target(e)])]);
+        break;
+      }
+      if (absolute(e)) break;
     }
   }
-  for (const g of contrastGroups.values()) add('error', 'contrast', `글자색 ${g.fg} / 배경 ${g.bg} 대비가 ${g.cr.toFixed(2)}:1이라 기준 ${g.need}:1보다 낮다(${g.els.length}곳).`, g.els.slice(0, 4).map((e) => target(e)), { count: g.els.length });
-  if (unknownBg) add('info', 'contrast-unmeasured', `배경이 그림이나 그라데이션이라 대비를 재지 못한 글자가 ${unknownBg}곳이다. 눈으로 확인한다.`, [], { count: unknownBg });
+
+  // ---------- E: images that did not load ----------
+  const broken = [];
+  for (const el of all) {
+    if (el.tagName !== 'IMG' || !el.currentSrc || !el.complete || el.naturalWidth) continue;
+    const r = R(el);
+    if (r.w < 8 || r.h < 8) continue;
+    if (await el.decode().then(() => false, () => true)) broken.push(el);
+  }
+  if (broken.length) add('error', 'image-broken', `뜨지 않은 그림이 ${broken.length}개다.`, broken.map((e) => target(e)), { count: broken.length, urls: [...new Set(broken.map((e) => e.currentSrc))] });
+
+  // ---------- info: text left transparent, so nothing here measured it ----------
+  let shownChars = 0, hiddenChars = 0;
+  for (const n of textNodes) {
+    const p = n.parentElement;
+    if (!p || SKIP.has(p.tagName) || ignored(p) || p.closest('[aria-hidden="true"]') || !p.checkVisibility || !p.checkVisibility({ visibilityProperty: true })) continue;
+    const count = n.nodeValue.replace(/\s+/g, '').length;
+    if (opacity(p) > 0) { shownChars += count; continue; }
+    let e = p;
+    while (e && !absolute(e)) e = parentOf(e); // a closed menu or tooltip is transparent on purpose
+    if (!e) hiddenChars += count;
+  }
+  if (hiddenChars >= 150 && hiddenChars > (hiddenChars + shownChars) * 0.3) add('info', 'text-invisible', `글자 ${hiddenChars + shownChars}자 중 ${hiddenChars}자가 투명해서 검사하지 못했다.`, [], { hidden: hiddenChars, total: hiddenChars + shownChars });
+
+  // ---------- E: contrast ----------
+  // opts.pixels holds two captures, one with every glyph transparent and one with every glyph
+  // magenta. Where they differ a glyph is drawn, and the first capture is what lies behind it:
+  // images, gradients, sibling layers and pseudo-elements included. Only pixels at least half
+  // magenta count, so text that is covered, dimmed by a popup's backdrop, clipped or below the
+  // capture has none and falls back to the CSS background.
+  const shots = opts.pixels && VSCALE === 1 ? await Promise.all(opts.pixels.map(async (png) => {
+    const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const g = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0);
+    return g.getImageData(0, 0, bmp.width, bmp.height);
+  })) : null;
+  function behind(rects, op) { // colors behind the glyphs in these rects -> pixel count
+    const found = new Map();
+    if (!shots) return found;
+    const [bare, inked] = shots;
+    for (const q of rects) {
+      const x0 = Math.max(0, Math.floor(q.x)), x1 = Math.min(bare.width, Math.ceil(q.r));
+      const y0 = Math.max(0, Math.floor(q.y)), y1 = Math.min(bare.height, Math.ceil(q.b));
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = (y * bare.width + x) * 4, A = bare.data, M = inked.data;
+        let gap = 0, left = 0; // distance from the bare and the inked pixel to solid magenta at this opacity
+        for (let k = 0; k < 3; k++) {
+          const full = (k === 1 ? 0 : 255) * op + A[i + k] * (1 - op);
+          gap = Math.max(gap, Math.abs(A[i + k] - full)); left = Math.max(left, Math.abs(M[i + k] - full));
+        }
+        if (gap <= 8 || left > gap / 2) continue;
+        const c = A[i] << 16 | A[i + 1] << 8 | A[i + 2];
+        found.set(c, (found.get(c) || 0) + 1);
+      }
+    }
+    return found;
+  }
+  const inks = []; // { el, s, fg, rects, op, text }
+  for (const b of blocks) {
+    if (b.faint) continue;
+    for (const [p, rects] of b.runs) {
+      const s = S(p);
+      inks.push({ el: s.webkitTextFillColor === b.s.webkitTextFillColor ? b.el : p, s, rects, op: opacity(p) });
+    }
+  }
+  for (const el of controls) {
+    if (!el.matches('input:not([type=color]):not([type=file]):not([type=image]),textarea,select')) continue;
+    const op = opacity(el);
+    if (op < 0.35) continue;
+    if (el.value) inks.push({ el, s: S(el), rects: [R(el)], op });
+    else if (el.placeholder) { const s = getComputedStyle(el, '::placeholder'); inks.push({ el, s, rects: [R(el)], op: op * num(s.opacity, 1), text: clip(el.placeholder) }); }
+  }
+  const contrastGroups = new Map();
+  let unknownBg = 0;
+  for (const { el, s, rects, op, text } of inks) {
+    if (el.closest('[disabled],[aria-disabled="true"]')) continue;
+    const ink = color(s.webkitTextFillColor);
+    if (ink.a < 0.02) { if (background(el).unknown) unknownBg++; continue; } // background-clip:text
+    const fs = num(s.fontSize);
+    const need = fs >= 24 || (fs >= 18.66 && num(s.fontWeight, 400) >= 700) ? 3 : 4.5;
+    const against = (bg) => {
+      const fg = over({ ...ink, a: ink.a * op }, bg);
+      return { fg, bg, cr: ratio(fg, bg) };
+    };
+    const found = behind(rects, op);
+    const total = [...found.values()].reduce((a, n) => a + n, 0);
+    let seen, mixed = false;
+    if (total >= 8) {
+      const samples = [...found].map(([c, n]) => ({ n, ...against({ r: c >> 16, g: c >> 8 & 255, b: c & 255, a: 1 }) })).sort((a, b) => a.cr - b.cr);
+      const low = samples.reduce((a, v) => a + (v.cr + 1e-6 < need ? v.n : 0), 0) / total;
+      mixed = Math.max(...found.values()) < total * 0.9;
+      if (low < 0.5) { if (low > 0.1) unknownBg++; continue; }
+      let half = total / 2;
+      seen = samples.find((v) => (half -= v.n) <= 0); // the middle glyph pixel
+    } else {
+      const bg = background(el);
+      if (bg.unknown) { unknownBg++; continue; }
+      seen = against(bg.color);
+      if (seen.cr + 1e-6 >= need) continue;
+    }
+    const key = mixed ? hex(ink) + '/mixed/' + need : hex(seen.fg) + '/' + hex(seen.bg) + '/' + need;
+    if (!contrastGroups.has(key)) contrastGroups.set(key, { ...seen, need, mixed, els: new Map() });
+    const g = contrastGroups.get(key);
+    if (seen.cr < g.cr) Object.assign(g, seen);
+    if (!g.els.has(el)) g.els.set(el, text);
+  }
+  for (const g of contrastGroups.values()) add('error', 'contrast', `글자색 ${hex(g.fg)} / ${g.mixed ? '고르지 않은 배경(그림·그라데이션 등)' : `배경 ${hex(g.bg)}`} 대비가 ${g.cr.toFixed(2)}:1이라 기준 ${g.need}:1보다 낮다(${g.els.size}곳).`, [...g.els].slice(0, 4).map(([e, text]) => ({ ...target(e), ...(text ? { text } : {}) })), { count: g.els.size });
+  if (unknownBg) add('info', 'contrast-unmeasured', `배경이 그림이나 그라데이션이라 대비를 확정하지 못한 글자가 ${unknownBg}곳이다. 눈으로 확인한다.`, [], { count: unknownBg });
 
   // ---------- E/W: tap targets, tiny text ----------
   // The finger hits the control or any of its descendants, so a small label button

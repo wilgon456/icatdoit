@@ -148,3 +148,21 @@ test('a browser spawn failure is a tool error and removes its temporary profile'
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a helper process that outlives the browser cannot hang the run', {
+  skip: process.platform === 'win32',
+}, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'design-check-helper-test-'));
+  try {
+    const binary = path.join(dir, 'browser');
+    fs.writeFileSync(binary, '#!/bin/sh\nsleep 20 &\nexit 1\n', { mode: 0o700 }); // sleep keeps the browser's pipes open
+    const result = spawnSync(process.execPath, [script, 'about:blank', '--widths', '375', '--no-sheet'], {
+      stdio: 'ignore', timeout: 10000,
+      env: { ...process.env, DESIGN_CHECK_BROWSER: binary, TMPDIR: dir },
+    });
+    assert.equal(result.status, 2, result.error?.message);
+    assert.deepEqual(fs.readdirSync(dir).filter(name => name.startsWith('design-check-profile-')), []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
