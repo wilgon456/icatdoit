@@ -33,6 +33,12 @@ including fruitless ones.
 
 - **Read before citing.** A search result supports only the words it shows.
   Open the page for anything else, and copy names, numbers and dates from it.
+- **HTTP 200 can still be a block.** Treat a page as unread when it landed on
+  a login address, or is short and holds a bot check (`js_challenge`, "verify
+  you are human", "enable JavaScript") or almost no text.
+- **Quote docs from their source.** Many documentation sites return the page's
+  Markdown to `curl -sL -H 'Accept: text/markdown' <url>`, which a summarizing
+  fetch tool does not. Check that the title and version match the page.
 - **Count origins, not pages.** Trace a claim to the original observation,
   release note or dataset and count it once, however many sites repeat it.
 - **Look for the opposite.** Before settling a conclusion, search once for

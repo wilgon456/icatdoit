@@ -15,5 +15,14 @@ These parts were rewritten and shortened from:
   ([MIT](https://github.com/code-yeongyu/lazycodex/blob/d8b5ae8bd067b81067e1abd0d42eef03471a3a93/LICENSE)):
   searching for counterevidence, and following leads until sources repeat.
 
+Oh My Pi (MIT) code at `6259f67` informed three rules: block pages that
+answer HTTP 200
+([`wall.rs`](https://github.com/can1357/oh-my-pi/blob/6259f6795b7c0f28665ff973957047270044e850/crates/web/src/wall.rs)),
+Discourse topics
+([`discourse.rs`](https://github.com/can1357/oh-my-pi/blob/6259f6795b7c0f28665ff973957047270044e850/crates/web/src/sites/discourse.rs))
+and Markdown copies of docs
+([`reader.rs`](https://github.com/can1357/oh-my-pi/blob/6259f6795b7c0f28665ff973957047270044e850/crates/web/src/reader.rs)).
+The routes were tested on 2026-12-23.
+
 The upstream citation scripts, required worker teams and report formats were
 left out.
