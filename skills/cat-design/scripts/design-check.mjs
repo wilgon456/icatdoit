@@ -78,6 +78,12 @@ const HINTS = {
   'text-colors': '글자색을 토큰 넷(먹색·흐린색·강조색·상태색)으로 줄이고 나머지는 토큰을 참조하게 한다.',
   'infinite-animation': '@media (prefers-reduced-motion: reduce) 안에서 animation을 끄거나, 로딩 표시처럼 꼭 필요한 것만 남긴다.',
   'focus-invisible': 'outline:none을 지우거나 :focus-visible에 보이는 테두리(outline 2px + offset 2px)나 ring을 넣는다.',
+  'text-spill': '고정 높이·고정 폭을 min-height·max-width로 바꾸거나 줄바꿈을 허용해 글자가 배경·테두리 안에 들어가게 한다.',
+  'image-broken': '파일 경로·이름·서버 응답을 확인해 그림이 뜨게 한다.',
+  'text-invisible': '스크롤하거나 스크립트가 돌아야 나타나는 글자인지 본다. 나타난 상태로 다시 돌려야 그 글자가 검사된다.',
+  'load-failed': '경로·이름·서버 응답을 확인한다. 이 파일 없이 그려진 화면을 잰 결과다.',
+  'script-error': '오류가 난 스크립트를 고친다. 화면 일부가 안 그려졌을 수 있다.',
+  'http-status': '오류 화면을 일부러 검사한 것이 아니면 주소와 서버를 확인하고 다시 돌린다.',
   'contrast-unmeasured': '그림·그라데이션 위 글자는 반투명한 어두운 막(scrim)을 깔거나 글자에 배경판을 주고, 가장 밝은 자리에서 대비를 눈으로 확인한다.',
   'screenshot-cut': '--max-height 값을 올리거나 긴 쪽을 구역별 주소로 나눠 돌린다.',
   'tool-error': '주소·서버 상태·로그인 여부를 확인하고 다시 돌린다. 검사 자체가 돌지 않은 것이지 통과한 것이 아니다.',
@@ -202,7 +208,8 @@ class Browser {
       for (const p of this.pending.values()) p.rej(error);
       this.pending.clear();
     };
-    this.closed = new Promise((res) => this.proc.once('close', res));
+    // Not 'close': a crash-report helper can outlive the browser and hold its pipes open forever.
+    this.closed = new Promise((res) => { this.proc.once('exit', res); this.proc.once('error', res); });
     // Do not write to the CDP pipe until spawn succeeds or reports its own error.
     // Otherwise EPIPE can race and hide an actionable EACCES/ENOENT failure.
     this.ready = new Promise((res) => {
@@ -249,6 +256,7 @@ class Browser {
       })]);
       await this.closed;
     } finally { clearTimeout(timer); }
+    for (const stream of this.proc.stdio) stream?.destroy();
     for (let i = 0; i < 5; i++) { try { fs.rmSync(this.dir, { recursive: true, force: true }); break; } catch { await new Promise((r) => setTimeout(r, 300)); } }
   }
 }
@@ -259,8 +267,25 @@ async function openTab(b) {
   const s = (m, p, t) => b.send(m, p, sessionId, t);
   await s('Page.enable'); await s('Runtime.enable'); await s('Network.enable');
   let inflight = 0, last = Date.now();
+  const requests = new Map(), frames = new Map(); // request id -> url and frame; script context -> frame
+  const problems = []; // what the page itself failed to load or run
+  const failed = (id, type, why) => {
+    const q = requests.get(id);
+    if (q && ['Stylesheet', 'Script', 'Font', 'Image'].includes(type)) problems.push({ kind: 'load-failed', type, url: q.url, why, frameId: q.frameId });
+  };
   const off = b.on((m) => {
     if (m.sessionId !== sessionId) return;
+    const p = m.params;
+    if (m.method === 'Network.requestWillBeSent') requests.set(p.requestId, { url: p.request.url, frameId: p.frameId });
+    else if (m.method === 'Network.responseReceived' && p.response.status >= 400) {
+      if (p.type === 'Document') problems.push({ kind: 'http-status', status: p.response.status, frameId: p.frameId });
+      else failed(p.requestId, p.type, `HTTP ${p.response.status}`);
+    } else if (m.method === 'Network.loadingFailed' && !p.canceled) failed(p.requestId, p.type, p.errorText);
+    else if (m.method === 'Runtime.executionContextCreated') frames.set(p.context.id, p.context.auxData?.frameId);
+    else if (m.method === 'Runtime.exceptionThrown') {
+      const e = p.exceptionDetails;
+      problems.push({ kind: 'script-error', why: (e.exception?.description || e.text).split('\n')[0], frameId: frames.get(e.executionContextId) });
+    }
     if (m.method === 'Network.requestWillBeSent') { inflight++; last = Date.now(); }
     else if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') { inflight = Math.max(0, inflight - 1); last = Date.now(); }
   });
@@ -270,7 +295,34 @@ async function openTab(b) {
     if (r.exceptionDetails) throw new Error('page script: ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text));
     return r.result.value;
   };
-  return { targetId, sessionId, s, idle, evaluate, close: () => { off(); return b.send('Target.closeTarget', { targetId }).catch(() => {}); } };
+  return { targetId, sessionId, s, idle, evaluate, problems, close: () => { off(); return b.send('Target.closeTarget', { targetId }).catch(() => {}); } };
+}
+
+// ---------------- text pixels ----------------
+// Paints every glyph in one color. Constructed sheets work under a page CSP that blocks <style>.
+// Transitions stay off afterwards, so a fade under way ends before anything is measured.
+const INK_JS = `(ink) => {
+  const put = (key, css) => { const s = window[key] || (window[key] = new CSSStyleSheet()); s.replaceSync(css); if (!document.adoptedStyleSheets.includes(s)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; };
+  put('__dcStill', '*,*::before,*::after,::placeholder{transition:none!important}');
+  document.body.offsetWidth;
+  put('__dcInk', ink ? '*,*::before,*::after,::placeholder{-webkit-text-fill-color:' + ink + '!important;text-decoration-color:transparent!important}' : '');
+  return true;
+}`;
+
+const LOAD_TYPE = { Stylesheet: '스타일 파일', Script: '스크립트', Font: '글꼴', Image: '그림' };
+function loadFindings(problems, frameId, disable) {
+  const out = [];
+  const add = (level, rule, msg, data) => { if (!disable.includes(rule)) out.push({ level, rule, msg, targets: [], data }); };
+  const own = problems.filter((p) => p.frameId === frameId);
+  const status = own.find((p) => p.kind === 'http-status');
+  if (status) add('warn', 'http-status', `주소가 HTTP ${status.status}로 응답했다. 잰 것은 그 응답 화면이다.`, { status: status.status });
+  for (const type of Object.keys(LOAD_TYPE)) {
+    const files = [...new Map(own.filter((p) => p.type === type).map((p) => [p.url, `${p.url.slice(0, 160)} (${p.why})`])).values()];
+    if (files.length) add(type === 'Stylesheet' ? 'error' : 'warn', 'load-failed', `${LOAD_TYPE[type]} ${files.length}개를 불러오지 못했다: ${files.slice(0, 3).join(', ')}`, { type, files: files.slice(0, 20) });
+  }
+  const thrown = [...new Set(own.filter((p) => p.kind === 'script-error').map((p) => p.why))];
+  if (thrown.length) add('warn', 'script-error', `스크립트 오류 ${thrown.length}종이 났다: ${thrown.slice(0, 3).map((t) => t.slice(0, 160)).join(' / ')}`, { errors: thrown.slice(0, 20) });
+  return out;
 }
 
 // ---------------- one page at one width ----------------
@@ -284,8 +336,10 @@ async function checkOne(b, url, width, cfg) {
     await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: cfg.scheme }] });
     if (mobile) { await s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await s('Emulation.setUserAgentOverride', { userAgent: MOBILE_UA }); }
     const loaded = b.waitFor((m) => m.sessionId === tab.sessionId && m.method === 'Page.loadEventFired', cfg.timeout);
+    let frameId;
     try {
       const nav = await s('Page.navigate', { url }, cfg.timeout);
+      frameId = nav.frameId;
       if (nav.errorText) throw new Error(`load failed: ${nav.errorText}`);
       if (!await loaded.promise) throw new Error('page load: timeout');
     } finally { loaded.cancel(); }
@@ -294,21 +348,28 @@ async function checkOne(b, url, width, cfg) {
     await evaluate(`(async () => { const h = () => document.documentElement.scrollHeight; for (let y = 0; y < Math.min(h(), ${cfg.maxHeight}); y += Math.round(innerHeight * 0.8)) { scrollTo(0, y); await new Promise(r => setTimeout(r, 70)); } scrollTo(0, 0); await new Promise(r => setTimeout(r, 250)); return true; })()`, 60000).catch(() => {});
     await idle(400, 5000);
     if (cfg.wait) await new Promise((r) => setTimeout(r, cfg.wait));
-    const previousSelectors = cfg.previous?.pages.find((p) => p.width === width && (p.scheme ?? 'light') === cfg.scheme)
-      ?.findings.flatMap((f) => f.targets.map((t) => t.sel)) ?? [];
-    const measureOptions = { ignore: cfg.ignore, disable: cfg.disable, deviceWidth: width, state: cfg.state, previousSelectors };
-    const res = await evaluate(`(${MEASURE})(${JSON.stringify(measureOptions)})`, 120000);
-    if (res.meta.docHeight > cfg.maxHeight) res.findings.push({ level: 'info', rule: 'screenshot-cut', msg: `화면 그림은 ${cfg.maxHeight}px까지만 담았다(문서 ${res.meta.docHeight}px). --max-height로 늘릴 수 있다.`, targets: [], data: {} });
-    // number findings and draw marks
-    res.findings.forEach((f, i) => { f.n = i + 1; f.hint = HINTS[f.rule] || ''; });
-    const shot = async (file) => {
+    const capture = async () => {
       const m = await s('Page.getLayoutMetrics');
       const cs = m.cssContentSize || m.contentSize;
       const h = Math.min(Math.ceil(cs.height), cfg.maxHeight);
-      const r = await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: Math.max(h, 1), scale: 1 } }, 90000);
-      fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
-      return file;
+      return (await s('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: Math.max(h, 1), scale: 1 } }, 90000)).data;
     };
+    const shot = async (file) => { fs.writeFileSync(file, Buffer.from(await capture(), 'base64')); return file; };
+    let pixels = null;
+    if (!cfg.disable.includes('contrast')) {
+      pixels = [];
+      for (const ink of ['transparent', '#f0f']) { await evaluate(`(${INK_JS})('${ink}')`); pixels.push(await capture()); }
+      await evaluate(`(${INK_JS})()`);
+    }
+    const previousSelectors = cfg.previous?.pages.find((p) => p.width === width && (p.scheme ?? 'light') === cfg.scheme)
+      ?.findings.flatMap((f) => f.targets.map((t) => t.sel)) ?? [];
+    const measureOptions = { ignore: cfg.ignore, disable: cfg.disable, deviceWidth: width, state: cfg.state, previousSelectors, pixels };
+    const res = await evaluate(`(${MEASURE})(${JSON.stringify(measureOptions)})`, 120000);
+    if (res.meta.docHeight > cfg.maxHeight) res.findings.push({ level: 'info', rule: 'screenshot-cut', msg: `화면 그림은 ${cfg.maxHeight}px까지만 담았다(문서 ${res.meta.docHeight}px). --max-height로 늘릴 수 있다.`, targets: [], data: {} });
+    const broken = res.findings.find((f) => f.rule === 'image-broken')?.data.urls ?? []; // already located on the page
+    res.findings.push(...loadFindings(tab.problems.filter((p) => !broken.includes(p.url)), frameId, cfg.disable));
+    // number findings and draw marks
+    res.findings.forEach((f, i) => { f.n = i + 1; f.hint = HINTS[f.rule] || ''; });
     const suffix = cfg.scheme && cfg.scheme !== 'light' ? '-' + cfg.scheme : '';
     const base = path.join(cfg.dir, `${cfg.slug}-${width}${suffix}`);
     const clean = await shot(base + '.png');

@@ -117,6 +117,44 @@ try {
     assert.ok(!page.findings.some(f => f.rule === 'panel-text-edge' || f.rule === 'panel-empty-space'));
   });
 
+  const painted = await run([path.join(FIX, 'painted.html'), '--out', out, '--widths', '375', '--no-sheet']);
+  check('contrast is measured against the pixels behind the glyphs, per inline color and for placeholders', () => {
+    const hit = painted.results[0].pages[0].findings.filter((f) => f.rule === 'contrast').flatMap((f) => f.targets.map((t) => t.sel.split('#').pop()));
+    assert.deepEqual(hit.sort(), ['low-gradient', 'low-layer', 'low-span', 'ph']);
+  });
+  check('lines scrolled out of a terms box do not overlap the text below; text past a fixed-height card is reported', () => {
+    const { findings } = painted.results[0].pages[0];
+    assert.deepEqual(findings.filter((f) => f.rule === 'text-overlap').map((f) => f.msg), []);
+    assert.deepEqual(findings.filter((f) => f.rule === 'text-spill').map((f) => f.targets[0].sel), ['p#spill']);
+  });
+
+  const site404 = createServer((req, res) => {
+    if (req.url !== '/' && req.url !== '/gone') { res.statusCode = 404; return res.end(); }
+    if (req.url === '/gone') res.statusCode = 404;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    // The policy blocks injected <style> elements, which the pixel captures must survive.
+    res.setHeader('Content-Security-Policy', "style-src 'self'");
+    const hidden = '<p data-reveal>' + '나타나지 않은 문단이다. '.repeat(30) + '</p>';
+    res.end(req.url === '/gone' ? '<!doctype html><title>404</title><meta name="viewport" content="width=device-width, initial-scale=1"><p>없는 쪽입니다.</p>'
+      : `<!doctype html><title>Broken</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/missing.css">
+        ${hidden}<img src="/missing.png" alt="제품 사진" width="200" height="100"><p data-pale>옅은 배경 위 흰 글자</p>
+        <script>const pale = document.querySelector('[data-pale]').style; pale.color = '#fff'; pale.backgroundImage = 'linear-gradient(#fdf6e3, #fff)'; document.querySelector('[data-reveal]').style.opacity = 0; null.reveal();</script>`);
+  });
+  try {
+    await new Promise((resolve, reject) => { site404.once('error', reject); site404.listen(0, '127.0.0.1', resolve); });
+    const at = (route) => `http://127.0.0.1:${site404.address().port}${route}`;
+    const broken = await run([at('/'), at('/gone'), '--out', out, '--widths', '375', '--no-sheet']);
+    check('a missing stylesheet, a broken image, a script error, unrevealed text and an error response are reported', () => {
+      const [page, gone] = broken.results.map((r) => r.pages[0].findings.map((f) => `${f.level} ${f.rule}${f.data.type ? ' ' + f.data.type : ''}`));
+      for (const f of ['error load-failed Stylesheet', 'error image-broken', 'error contrast', 'warn script-error', 'info text-invisible']) assert.ok(page.includes(f), `missing ${f}; got: ${page.join(', ')}`);
+      assert.ok(!page.includes('warn load-failed Image'), 'a broken <img> is located once, not listed twice');
+      assert.ok(gone.includes('warn http-status'), gone.join(', '));
+    });
+  } finally {
+    site404.closeAllConnections();
+    await new Promise((resolve) => site404.close(resolve));
+  }
+
   const panels = await run([path.join(FIX, 'panel-spacing.html'), '--out', out, '--no-sheet']);
   check('text touching a panel border is warned once at each width', () => {
     assert.equal(panels.toolErrors.length, 0);

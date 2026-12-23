@@ -45,6 +45,18 @@ const SECRET_CONTENT_PATTERNS = [
   /\bAKIA[0-9A-Z]{16}\b/,
   /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/
 ];
+// Checked only when publishing, so files shared by an older release stay fetchable.
+const PUBLISH_SECRET_PATTERNS = [
+  ...SECRET_CONTENT_PATTERNS,
+  /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/,
+  /\bgh[ousr]_[A-Za-z0-9]{30,}\b/,
+  /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\bsk-(?:ant|proj|svcacct|admin)-[A-Za-z0-9_-]{32,}/,
+  /\b[rs]k_live_[A-Za-z0-9]{20,}\b/,
+  /\bnpm_[A-Za-z0-9]{36}\b/,
+  /\bhf_[A-Za-z0-9]{30,}\b/,
+  /\bASIA[0-9A-Z]{16}\b/
+];
 
 function fail(message, code = 1) {
   process.stderr.write(`cat-share: ${message}\n`);
@@ -158,7 +170,14 @@ function runBuffer(command, args, options = {}) {
 }
 
 function git(args, cwd, allowFailure = false) {
-  return run("git", args, { cwd, allowFailure });
+  // Commits and rebases here must not wait for the user's global signing setup.
+  return run("git", ["-c", "commit.gpgsign=false", ...args], { cwd, allowFailure });
+}
+
+function gitOrThrow(args, cwd) {
+  const result = git(args, cwd, true);
+  if (!result.ok) throw new Error(redact(result.stderr || result.stdout || `git ${args[0]} failed`));
+  return result;
 }
 
 function gitBuffer(args, cwd, allowFailure = false) {
@@ -237,10 +256,12 @@ function validateArtifactNamePolicy(name) {
 }
 
 // Scan anything that reads as text, whatever its extension.
-function assertNoSecretContent(buffer, extension, message) {
-  if (!TEXT_EXTENSIONS.has(extension) && buffer.subarray(0, 8192).includes(0)) return;
-  const content = buffer.toString("utf8");
-  assertValid(!SECRET_CONTENT_PATTERNS.some((pattern) => pattern.test(content)), message);
+function assertNoSecretContent(buffer, extension, message, patterns = SECRET_CONTENT_PATTERNS) {
+  // Windows PowerShell 5.1 writes UTF-16LE with a BOM when redirecting output.
+  const utf16 = patterns === PUBLISH_SECRET_PATTERNS && buffer[0] === 0xff && buffer[1] === 0xfe;
+  if (!utf16 && !TEXT_EXTENSIONS.has(extension) && buffer.subarray(0, 8192).includes(0)) return;
+  const content = buffer.toString(utf16 ? "utf16le" : "utf8");
+  assertValid(!patterns.some((pattern) => pattern.test(content)), message);
 }
 
 function pathKey(value) {
@@ -590,7 +611,8 @@ function validateArtifact(filePath, config) {
   assertNoSecretContent(
     fs.readFileSync(filePath),
     extension,
-    `refusing ${path.basename(filePath)}: it contains a private-key or access-token signature`
+    `refusing ${path.basename(filePath)}: it contains a private-key or access-token signature`,
+    PUBLISH_SECRET_PATTERNS
   );
   return stat;
 }
@@ -717,6 +739,10 @@ function commandPublish(positionals, options) {
     typeof note === "string" && note.length <= MAX_NOTE_LENGTH,
     `artifact note must be at most ${MAX_NOTE_LENGTH} characters`
   );
+  assertNoSecretContent(
+    Buffer.from(note), ".txt", "refusing the note: it contains a private-key or access-token signature",
+    PUBLISH_SECRET_PATTERNS
+  );
   // Validate every file before touching the checkout, so one bad file publishes nothing.
   const sourcePaths = positionals.map((item) => {
     const sourcePath = path.resolve(item);
@@ -727,11 +753,25 @@ function commandPublish(positionals, options) {
   sync(config);
 
   const createdAt = new Date();
-  const published = sourcePaths.map((sourcePath) => stageArtifact(config, sourcePath, createdAt, note));
-  const subject = published.length === 1
-    ? `Share ${published[0].name} (${published[0].id})`
-    : `Share ${published.length} files (${published.map((item) => item.id).join(", ")})`;
-  git(["commit", "-m", subject], config.checkoutPath);
+  const published = [];
+  const directories = [];
+  try {
+    for (const sourcePath of sourcePaths) {
+      published.push(stageArtifact(config, sourcePath, createdAt, note, directories));
+    }
+    const subject = published.length === 1
+      ? `Share ${published[0].name} (${published[0].id})`
+      : `Share ${published.length} files (${published.map((item) => item.id).join(", ")})`;
+    gitOrThrow(["commit", "-m", subject], config.checkoutPath);
+  } catch (error) {
+    // Leave the managed checkout as it was, or every later command would refuse to run.
+    for (const directory of directories) {
+      git(["rm", "-r", "-q", "-f", "--cached", "--ignore-unmatch", "--", relativeArtifactPath(config, directory)],
+        config.checkoutPath, true);
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+    throw error;
+  }
   pushWithRetry(config);
   if (options.json) {
     const results = published.map((item) => artifactWithLinks(item, config));
@@ -741,7 +781,7 @@ function commandPublish(positionals, options) {
   for (const metadata of published) printArtifact(metadata, config, false);
 }
 
-function stageArtifact(config, sourcePath, createdAt, note) {
+function stageArtifact(config, sourcePath, createdAt, note, directories) {
   const id = `psh_${compactTimestamp(createdAt)}_${crypto.randomBytes(3).toString("hex")}`;
   const artifactDirectory = path.join(
     config.checkoutPath,
@@ -751,17 +791,21 @@ function stageArtifact(config, sourcePath, createdAt, note) {
     String(createdAt.getUTCMonth() + 1).padStart(2, "0"),
     id
   );
+  directories.push(artifactDirectory);
   fs.mkdirSync(artifactDirectory, { recursive: true });
-  const destinationPath = path.join(artifactDirectory, path.basename(sourcePath));
+  // macOS can hand over decomposed Hangul; Git records the composed form.
+  const name = path.basename(sourcePath).normalize("NFC");
+  const destinationPath = path.join(artifactDirectory, name);
   fs.copyFileSync(sourcePath, destinationPath, fs.constants.COPYFILE_EXCL);
   const relativePayloadPath = relativeArtifactPath(config, destinationPath);
-  git(["add", "--", relativePayloadPath], config.checkoutPath);
+  // -f: the user's global gitignore must not drop a file they asked to share.
+  gitOrThrow(["add", "-f", "--", relativePayloadPath], config.checkoutPath);
   const stagedPayload = readStagedPayload(config, relativePayloadPath);
 
   const metadata = {
     version: 1,
     id,
-    name: path.basename(sourcePath),
+    name,
     machine: config.machine,
     createdAt: createdAt.toISOString(),
     size: stagedPayload.length,
@@ -772,7 +816,7 @@ function stageArtifact(config, sourcePath, createdAt, note) {
   const metadataPath = path.join(artifactDirectory, "artifact.json");
   validateArtifactMetadata(metadata, config, metadataPath);
   writeJson(metadataPath, metadata);
-  git(["add", "--", relativeArtifactPath(config, artifactDirectory)], config.checkoutPath);
+  gitOrThrow(["add", "-f", "--", relativeArtifactPath(config, artifactDirectory)], config.checkoutPath);
   return metadata;
 }
 
@@ -1054,6 +1098,7 @@ module.exports = {
   resolveDefaultGithubRepository,
   resolveWithin,
   sha256,
+  validateArtifact,
   validateArtifactMetadata,
   validateDefaultRepositoryTree,
   validateFetchedPayload,

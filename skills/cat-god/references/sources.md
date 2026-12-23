@@ -17,3 +17,8 @@ Holding the task open until its criteria are proven follows OmO v5.1.183's
 [stop-resume hook](https://github.com/code-yeongyu/oh-my-openagent/blob/f9ef7ae8e8e861cbaf14d7b123d7b822e3bbfeca/packages/omo-codex/plugin/components/ulw-loop/src/stop-resume-hook.ts)
 ([MIT](https://github.com/code-yeongyu/oh-my-openagent/blob/f9ef7ae8e8e861cbaf14d7b123d7b822e3bbfeca/packages/omo-codex/plugin/components/ulw-loop/LICENSE)). No text or code was copied. The Claude Code version is a
 [skill Stop hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents).
+Its rules for asking permission again, one retry without progress and examples
+over prose follow Oh My Pi's
+[stop judge](https://github.com/can1357/oh-my-pi/blob/6259f6795b7c0f28665ff973957047270044e850/packages/coding-agent/src/prompts/judge/unexpected-stop.json)
+and [turn recovery](https://github.com/can1357/oh-my-pi/blob/6259f6795b7c0f28665ff973957047270044e850/packages/coding-agent/src/session/turn-recovery.ts)
+([MIT](https://github.com/can1357/oh-my-pi/blob/6259f6795b7c0f28665ff973957047270044e850/LICENSE)).

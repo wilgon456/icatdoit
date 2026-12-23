@@ -10,17 +10,30 @@ hooks:
   Stop:
     - hooks:
         - type: prompt
-          prompt: >-
-            A /cat-god task was started earlier in this session. Decide whether
-            the turn may end, using the hook input and the conversation:
+          prompt: |
+            A /cat-god task is open in this session. From the hook input and
+            the conversation, judge whether this turn may end.
             $ARGUMENTS
-            Return ok true when every completion criterion of the latest
-            cat-god task is reported with the check that was run and its actual
-            result, when the turn asks the user for a decision or permission or
-            names a blocker only the user can clear, when background work is
-            still running, or when the user cancelled the task or moved on to
-            something else. Otherwise return ok false and name the criterion
-            that is unmet or unchecked.
+
+            ok true, any one of:
+            - Every completion criterion of the latest task is reported with
+              the actual result of a check that ran after the last change it
+              covers.
+            - Only the user can move it on: a choice the request left open, a
+              permission that was refused, a blocker they must clear.
+            - Background work is still running.
+            - The user cancelled the task or moved on to something else.
+            - The agent was already sent back once for this criterion and
+              ended again without a new check result.
+
+            ok false, for example:
+            - Asked to fix a bug, it ends with "Found the cause. Shall I fix
+              it?" The request already gave that permission.
+            - It fixed one of two defects and offers the other as a follow-up.
+            - It edited the file again after the last passing check.
+            - It says a criterion is met from reading the code.
+            With ok false, name the unmet or unchecked criterion in one
+            sentence.
 ---
 
 # cat-god

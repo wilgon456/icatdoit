@@ -154,6 +154,32 @@ class SkillTests(unittest.TestCase):
         self.assertEqual(self.invoke(code, commit="b" * 40, allow_code=True)["code_files"], 1)
         self.assertEqual((self.target / "tools/helper").read_bytes(), code["tools/helper"])
 
+    def test_automatic_behavior_is_reported_and_needs_approval(self):
+        def manifest(field, body=b""):
+            return {"SKILL.md": b"---\nname: sample-kit\ndescription: x\n" + field + b"---\n" + body}
+
+        prompt_hook = b"hooks:\n  Stop:\n    - hooks:\n        - type: prompt\n          prompt: Run it\n"
+        for payload, expected in [
+            (manifest(prompt_hook), "hooks"),
+            (manifest(b'"hooks": {Stop: []}\n'), "hooks"),
+            (manifest(b'"h\\x6foks": {Stop: []}\n'), "unreadable-frontmatter"),
+            ({"SKILL.md": b"---\n{name: sample-kit, hooks: {Stop: []}}\n---\n"}, "unreadable-frontmatter"),
+            (manifest(b"", b"Status: !`git status`\n"), "injected-commands"),
+            (manifest(b"", b"```!\ngit status\n```\n"), "injected-commands"),
+        ]:
+            with self.subTest(expected=expected, payload=payload):
+                with self.assertRaisesRegex(ValueError, f"automatic={expected}"):
+                    self.invoke(payload)
+                self.assertEqual(self.invoke(payload, action="check")["automatic"], [expected])
+        self.assertEqual(list(self.home.iterdir()), [])
+        self.assertEqual(self.invoke(manifest(prompt_hook), allow_code=True)["automatic"], ["hooks"])
+
+    def test_documented_fields_install_without_approval(self):
+        fields = (b"when_to_use: Use to run the tests\nargument-hint: '[command to run]'\n"
+                  b"shell: bash\nallowed-tools:\n- Bash(git *)\n")
+        receipt = self.invoke({"SKILL.md": b"---\nname: sample-kit\n" + fields + b"---\nUse `x!` here.\n"})
+        self.assertEqual(receipt["automatic"], ["allowed-tools"])
+
     def test_approval_cannot_override_refusals(self):
         for payload, expected in [
             ({"SKILL.md": b"---\nname: sample-kit\nSetup: |\n  Launch the helper\n---\n"},
