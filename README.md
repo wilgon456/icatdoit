@@ -100,8 +100,9 @@ project's emulator or device workflow to capture and exercise affected states.
 ### `/cat-research` — answer from primary sources
 
 Answers how, why and compatibility questions from code at a pinned commit, git
-history and versioned official docs. It writes one cited Markdown answer and
-grades each claim as observed, documented, inferred or unknown.
+history and versioned official docs. It also gathers what people who use a
+product report. It cites each claim, grades it as observed, documented,
+inferred or unknown, and puts short answers in the reply.
 
 ```text
 /cat-research Why does the build cache miss after a lockfile change? Cite the code.

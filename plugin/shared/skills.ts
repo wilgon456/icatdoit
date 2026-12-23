@@ -23,7 +23,7 @@ export const SKILLS = [
   {
     id: "cat-research",
     summary:
-      "Answer how, why and compatibility questions from primary sources with a cited report.",
+      "Answer how, why and compatibility questions from primary sources, and gather user reports, with citations.",
   },
   {
     id: "cat-skill",
