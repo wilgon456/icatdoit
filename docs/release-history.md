@@ -1,5 +1,17 @@
 # Release history
 
+## 2026-12-23 · cat-god keeps going until its criteria are proven (v4.7.0)
+
+- In Claude Code, `/cat-god` checks for unmet completion criteria when a turn
+  ends and continues if any remain. You no longer need to type `/goal`.
+- In Codex, it registers the criteria with the built-in goal tool and marks
+  the goal complete only when every criterion is proven.
+- The turn still ends when you need to decide something, when only you can
+  clear a blocker, or when you cancel or move on.
+- In Claude Code the check stays on for the rest of the conversation after
+  `/cat-god` is used, at a small cost per turn.
+- The idea comes from OmO's ultrawork mode (MIT components).
+
 ## 2026-12-23 · User reports in research, costly choices in plans (v4.6.0)
 
 - `cat-research` also answers what people who use a product think of it. It
