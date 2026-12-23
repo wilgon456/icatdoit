@@ -16,6 +16,7 @@ const {
   resolveDefaultGithubRepository,
   resolveWithin,
   sha256,
+  validateArtifact,
   validateArtifactMetadata,
   validateDefaultRepositoryTree,
   validateFetchedPayload,
@@ -505,6 +506,70 @@ test("rejects a symbolic-link payload", (t) => {
     () => validateFetchedPayload(value.payloadPath, value.metadata, value.config),
     /symbolic link/
   );
+});
+
+test("publishing survives decomposed names and the user's global Git settings, and cleans up after a failure", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "paseo-share-git-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const remote = path.join(root, "remote.git");
+  assert.equal(spawnSync("git", ["init", "--bare", "--initial-branch=main", remote]).status, 0);
+  const ignore = path.join(root, "ignore");
+  fs.writeFileSync(ignore, "*.log\n");
+  const globalConfig = path.join(root, "gitconfig");
+  const settings = `[user]\n\tname = Fixture\n\temail = fixture@example.invalid\n[core]\n\texcludesFile = ${ignore.replace(/\\/g, "/")}\n[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = missing-gpg\n`;
+  fs.writeFileSync(globalConfig, settings);
+  const cli = (args) => spawnSync(process.execPath, [CLI_SCRIPT, ...args], {
+    encoding: "utf8", cwd: root, windowsHide: true,
+    env: { ...process.env, PASEO_SHARE_HOME: path.join(root, "home"), GIT_CONFIG_GLOBAL: globalConfig }
+  });
+  assert.equal(cli(["setup", remote, "--machine", "fixture", "--branch", "main"]).status, 0);
+  const korean = "보고서.txt";
+  const files = [korean.normalize("NFD"), "build.log"].map((name) => path.join(root, name));
+  for (const file of files) fs.writeFileSync(file, "hello\n");
+  const result = cli(["publish", ...files, "--json"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).map((item) => item.name), [korean, "build.log"]);
+
+  // A commit that cannot succeed must not leave staged files that block later commands.
+  const hooks = path.join(root, "hooks");
+  fs.mkdirSync(hooks);
+  fs.writeFileSync(path.join(hooks, "pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  fs.writeFileSync(globalConfig, settings.replace("[core]\n", `[core]\n\thooksPath = ${hooks.replace(/\\/g, "/")}\n`));
+  assert.notEqual(cli(["publish", files[1]]).status, 0);
+  fs.writeFileSync(globalConfig, settings);
+  const listed = cli(["list", "--json"]);
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.equal(JSON.parse(listed.stdout).length, 2);
+});
+
+test("publish refuses current token formats in files, UTF-16 text and notes", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "paseo-share-secret-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, "notes.txt");
+  const fill = "a1B2".repeat(12);
+  const secrets = [
+    `gho_${fill}`, `ghs_${fill}`, `glpat-${fill}`, `sk-ant-api03-${fill}`, `sk-proj-${fill}`,
+    `sk_live_${fill}`, `npm_${fill.slice(0, 36)}`, `hf_${fill}`, `ASIA${"A1B2".repeat(4)}`,
+    "-----BEGIN ENCRYPTED PRIVATE KEY-----", "-----BEGIN PGP PRIVATE KEY BLOCK-----"
+  ];
+  for (const secret of secrets) {
+    fs.writeFileSync(file, `value ${secret}\n`);
+    assert.throws(() => validateArtifact(file, {}), /access-token signature/, secret.slice(0, 12));
+  }
+  fs.writeFileSync(file, Buffer.from(`\ufeffghp_${fill}\r\n`, "utf16le"));
+  assert.throws(() => validateArtifact(file, {}), /access-token signature/);
+  fs.writeFileSync(file, "sk-learn, npm_config_registry and hf_hub_download are ordinary words\n");
+  validateArtifact(file, {});
+
+  const home = path.join(root, "home");
+  fs.mkdirSync(home);
+  fs.writeFileSync(path.join(home, "config.json"), JSON.stringify({
+    repositoryUrl: "https://example.invalid/x/paseo_share.git", branch: "main", machine: "fixture", checkoutPath: home
+  }));
+  const noted = spawnSync(process.execPath, [CLI_SCRIPT, "publish", file, "--note", `ghp_${fill}`], {
+    encoding: "utf8", env: { ...process.env, PASEO_SHARE_HOME: home }, windowsHide: true
+  });
+  assert.match(noted.stderr, /refusing the note/);
 });
 
 test("end to end: multi-file publish, any type, secret refusal, fetch fallback and pending push", (t) => {
