@@ -40,9 +40,10 @@ hooks:
 ## 1. Pick the way to work
 
 Do one bounded task yourself within the user's permissions and project rules.
-Take the first row that fits each result; never ask which. Open your reply with
-what you understood, in the user's language and plain words, without skill, file
-or playbook names. If several meanings fit, take and name one that loses nothing.
+Before using any tool, say what you understood and what will be different when
+done, in the user's language and plain words, without skill, file or playbook
+names. If several meanings fit, take one that loses nothing and name it now and
+in the final message. Take the first row that fits each result; never ask which.
 
 | The user wants | Open |
 | --- | --- |
@@ -62,8 +63,7 @@ formats and counts. Infer the rest; ask only when missing information blocks you
 
 ## 2. Observable completion criteria
 
-In your reply, before the first edit, write each criterion (for small work, only
-in the final report) as one check command and the result it must produce:
+Before the first edit, set each criterion as a check command and expected result:
 
 ```text
 - [ ] <criterion> — `<command>` → <expected output or exit status>
@@ -101,10 +101,10 @@ not ask for.
 
 ## 4. Report with evidence
 
-For each criterion, cite the command and actual output or the observation on
-the requested surface. Name failures and unverified evidence, including any
-earlier state or environment you could not observe. Call a task complete
-only when its required criteria are proven.
+In the final report, cite each criterion's command and actual output or the
+observation on the requested surface. Name failures and unverified evidence,
+including any earlier state or environment you could not observe. Call a task
+complete only when its required criteria are proven.
 
 ## Only when needed
 

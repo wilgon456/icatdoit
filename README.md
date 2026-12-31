@@ -35,10 +35,10 @@ words. You don't need to know the kind of work or any other skill name.
 ```
 
 In Codex, type `$cat-mode` instead. The reply opens with how it understood your
-request, in plain words, and it starts without asking what kind of work it is.
-Small changes are made right away. For anything bigger, it shows how the result
-will be checked before it edits. If you ask only for an answer or a plan, it
-changes no code.
+request and what will be different when it is done, in plain words. It starts
+without asking what kind of work it is, and small changes are made right away.
+After a change, the final report lists each check with its command and actual
+result. If you ask only for an answer or a plan, it changes no code.
 
 ```text
 /cat-mode What do people who use this app say about it?
