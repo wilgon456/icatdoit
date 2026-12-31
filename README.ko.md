@@ -22,7 +22,7 @@ Orca와 Paseo에서 디자인·조사·기획·글쓰기·파일 공유를 돕�
 
 icatdoit(옛 이름 Paseobility)는 Orca와 Paseo의 에이전트가 쓰는 슬래시 스킬
 모음입니다. Orca, Paseo, Codex, Claude Code가 `~/.agents/skills`(Claude Code는
-`~/.claude/skills`)에서 스킬을 읽습니다. **현재 패키지: v4.9.0.** Paseo 지원은
+`~/.claude/skills`)에서 스킬을 읽습니다. **현재 패키지: v5.0.0.** Paseo 지원은
 0.19.1에서 동결했습니다.
 
 ## 쓰는 법
@@ -178,8 +178,8 @@ Orca 에이전트도 같은 `~/.agents/skills` 폴더를 읽습니다. Orca 안�
 
 ## 업그레이드
 
-`cat-design`이 본문 끝줄을 검사합니다. 잘못 표시하던 오류 세 가지도 고쳤습니다.
-자세한 내용은 [v4.9.0 변경 기록](docs/release-history.ko.md)을 참고하세요.
+`cat-mode`에서 바뀐 점과 `cat-god`을 쓰던 사람이 할 일은
+[v5.0.0 변경 기록](docs/release-history.ko.md)을 참고하세요.
 
 **`cat-god`에서.** `cat-mode`가 `cat-god`을 대신합니다. 이제 `/cat-mode`로
 부르세요. 설치 스크립트를 다시 실행하면 옛 설치본을 백업 폴더로 옮깁니다.

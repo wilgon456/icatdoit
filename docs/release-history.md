@@ -1,5 +1,34 @@
 # Release history
 
+## 2027-01-01 · cat-mode replaces cat-god (v5.0.0)
+
+- `/cat-god` is gone. Call `/cat-mode`, or `$cat-mode` in Codex, and say what
+  you want in your own words. The agent picks the way to work without asking
+  what kind of work it is. Like `cat-god`, it runs only when called by name.
+- Before using any tool, the agent says what it understood and what will be
+  different when it is done. If a request has several meanings, it takes one
+  that loses nothing and names it again in the final message.
+- Bug fixes, new features, refactoring and performance work each have a short
+  order file, adapted from pstack (MIT). Answers, plans, screens and texts go
+  to `cat-research`, `cat-plan`, `cat-design` and `cat-write` when installed.
+  The completion criteria and the check at the end of a turn work as before.
+- If you used `cat-god`, run the installer once, with `--with-claude`
+  (PowerShell: `-WithClaude`) if you use Claude Code. It moves the old copy,
+  including your edits, to backup. The update button in an already installed
+  Paseo plugin leaves `cat-god` beside `cat-mode`, so run the installer after
+  using it. If your Claude Code settings name `cat-god`, for example in
+  `skillOverrides`, change it to `cat-mode` yourself.
+- The reason for the change is ease of use. Results did not get better: on the
+  same bug, two `cat-god` runs and two `cat-mode` runs tied.
+- In the final trial of four requests, some reports still fell short. Of the
+  three runs that changed code, one gave a command for every check, one for
+  four of seven and one for one of six. One summary contained a wrong sentence,
+  although its table was right.
+- Not verified: Codex was tried only with earlier wording, and our tests did not
+  run `cat-mode` with an agent on Windows.
+- The plugin lockfile updates `js-yaml` and `ws`, which clears both
+  high-severity npm audit reports. One moderate report, for `semver`, remains.
+
 ## 2026-12-31 · Short final lines and fewer false alarms in cat-design (v4.9.0)
 
 - When a paragraph or list item ends with a single word on a line less than
