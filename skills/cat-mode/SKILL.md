@@ -40,8 +40,9 @@ hooks:
 ## 1. Pick the way to work
 
 Do one bounded task yourself within the user's permissions and project rules.
-For each result asked for, take the first row that fits, name it in the first
-line of your reply in the user's language, and start. Never ask which row it is.
+Take the first row that fits each result; never ask which. Open your reply with
+what you understood, in the user's language and plain words, without skill, file
+or playbook names. If several meanings fit, take and name one that loses nothing.
 
 | The user wants | Open |
 | --- | --- |
@@ -55,15 +56,14 @@ line of your reply in the user's language, and start. Never ask which row it is.
 | Cleaner structure, same behavior | [refactoring](playbooks/refactoring.md) |
 | The same result, faster | [performance](playbooks/performance.md) |
 
-Deliver only what was asked: an answer or a plan changes no code. If no row
-fits, use another installed skill that does, or this page. Use this page too
-when a file is missing. Keep literal names, paths, formats and counts from the
-request. Infer routine details; ask only when missing information blocks you.
+Deliver only what was asked: an answer or a plan changes no code. If no row or
+file fits, use another installed skill or this page. Keep literal names, paths,
+formats and counts. Infer the rest; ask only when missing information blocks you.
 
 ## 2. Observable completion criteria
 
-Before changing anything, write each criterion as one check command and the
-result it must produce:
+In your reply, before the first edit, write each criterion (for small work, only
+in the final report) as one check command and the result it must produce:
 
 ```text
 - [ ] <criterion> — `<command>` → <expected output or exit status>

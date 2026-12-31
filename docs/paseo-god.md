@@ -4,9 +4,9 @@
 against observable criteria. It does not change the model, expand permissions
 or start background jobs.
 
-The user writes the request in their own words. The agent picks the way to work
-without asking, says which one in the first line of its reply and opens the
-matching file:
+The user writes the request in their own words. The agent opens its reply with
+what it understood, in plain words, picks the way to work without asking and
+opens the matching file:
 
 | Request | What the agent opens |
 | --- | --- |
@@ -19,9 +19,10 @@ matching file:
 
 A request for only an answer or a plan changes no code. Whether each step of an
 order was followed can be read from the session record or the diff. Completion
-criteria, the Claude Code Stop hook, the Codex goal and the evidence report are
-the same as in `cat-god`. The orders are adapted from pstack; see
-[sources](../skills/cat-mode/references/sources.md).
+criteria appear in the reply before the first edit; small work shows them only
+in the final report. Their form, the Claude Code Stop hook, the Codex goal and
+the evidence report are the same as in `cat-god`. The orders are adapted from
+pstack; see [sources](../skills/cat-mode/references/sources.md).
 
 ## Install and invoke
 
@@ -52,12 +53,13 @@ workflow.
 ## 한국어 요약
 
 `/cat-mode`(Codex는 `$cat-mode`)는 `cat-god`을 대신합니다. 평소 쓰는 말로 적으면
-일의 종류를 되묻지 않고 고르고, 답의 첫 줄에 알린 뒤 시작합니다. 작은 일은 바로
-하고, 버그 수정·새 기능·구조 정리·느린 곳 고치기는 맞는 순서 파일 하나만 읽습니다.
+답의 첫 줄에서 부탁을 어떻게 알아들었는지 쉬운 말로 알리고, 종류를 되묻지 않고 시작합니다.
+작은 일은 바로 하고, 버그 수정·새 기능·구조 정리·느린 곳 고치기는 맞는 순서 파일 하나만 읽습니다.
 조사, 계획, 화면, 글은 설치되어 있으면 `cat-research`, `cat-plan`, `cat-design`,
-`cat-write`로 합니다. 질문만 하거나 계획만 부탁하면 코드를 고치지 않습니다. 완료
-기준마다 검사 명령과 기대 결과를 적고, 실제 출력으로 보고하는 방식과 Claude Code의 Stop hook은
-`cat-god`과 같습니다. 이름을 직접 불렀을 때만 켜집니다.
+`cat-write`로 합니다. 질문만 하거나 계획만 부탁하면 코드를 고치지 않습니다.
+완료 기준은 처음 고치기 전에 답글에 적고, 작은 일은 마지막 보고에만 적습니다.
+기준마다 검사 명령과 기대 결과를 적는 형식, 실제 출력으로 보고하는 방식, Claude
+Code의 Stop hook은 `cat-god`과 같습니다. 이름을 직접 불렀을 때만 켜집니다.
 
 ## Earlier versions
 
