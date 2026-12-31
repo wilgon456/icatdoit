@@ -1,6 +1,6 @@
 # Independent review before completion
 
-Use only for hard cat-god work (many files, a shared interface, a deployment),
+Use only for hard cat-mode work (many files, a shared interface, a deployment),
 after your own criteria checks pass. It costs a full extra agent run. Before
 reporting completion, obtain one independent review from a separate agent with
 a different provider and model family.

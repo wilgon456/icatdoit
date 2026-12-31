@@ -1,17 +1,18 @@
 ---
-name: cat-god
+name: cat-mode
 description: >-
-  Use only for an explicit /cat-god or 갓모드 (God mode) request. Carry one
-  bounded task to completion against observable criteria, each checked by a
-  command, and report the actual commands and output as evidence. Ordinary
-  coding, planning and session resumption do not trigger it.
+  Use only for an explicit /cat-mode or 캣모드 (cat mode) request. Carry one
+  bounded task to completion in the order its kind of work needs, against
+  observable criteria, each checked by a command, and report the actual
+  commands and output as evidence. Ordinary coding, planning and session
+  resumption do not trigger it.
 disable-model-invocation: true
 hooks:
   Stop:
     - hooks:
         - type: prompt
           prompt: |
-            A /cat-god task is open in this session. From the hook input and
+            A /cat-mode task is open in this session. From the hook input and
             the conversation, judge whether this turn may end.
             $ARGUMENTS
 
@@ -36,15 +37,28 @@ hooks:
             sentence.
 ---
 
-# cat-god
+# cat-mode
 
 Do one bounded task yourself within the user's permissions and project rules.
 
-## 1. Goal and scope
+## 1. Goal, scope and kind of work
 
 State the goal and what is in and out of scope in a few lines. Keep literal
 names, paths, formats and counts from the request. Infer routine details; ask
 only when missing information blocks the work.
+
+Pick the kind by the result the request asks for, not by the technique you
+expect to use. Read only the file for that kind. Do its first step, write the
+criteria in section 2, then follow the rest of its order.
+
+- Something behaves wrongly: [bug fix](playbooks/bug-fix.md)
+- Something new should exist: [new feature](playbooks/feature.md)
+- Structure changes, behavior stays: [refactoring](playbooks/refactoring.md)
+- It works but is too slow: [performance](playbooks/performance.md)
+
+If none fits, work from this page alone. For a part that is research, a plan,
+a screen or a document, use `cat-research`, `cat-plan`, `cat-design` or
+`cat-write`; if it is not installed, do that part yourself and keep going.
 
 ## 2. Observable completion criteria
 

@@ -1,5 +1,18 @@
 # Sources and licenses
 
+Choosing one playbook per kind of work, and the order inside the four files in
+`playbooks/`, come from the poteto-mode skill of pstack 0.15.51 at commit
+`aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb`:
+[SKILL.md](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/SKILL.md),
+[bug fix](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/bug-fix.md),
+[feature](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/feature.md),
+[refactoring](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/refactoring.md),
+[perf issue](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/perf-issue.md).
+[MIT License](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE),
+Copyright (c) 2026 Lauren Tan. The steps are shortened and rewritten for Claude
+Code and Codex; no sentences were copied. Cursor-only tools, calls to other
+pstack skills, model assignments and pull request steps are left out.
+
 The verification guidance draws on Hermes Agent (Nous Research) v1.0.2 and
 OmO (Yeongyu Kim) v5.1.106.
 [Hermes test-driven development 1.1.0, adapted from obra/superpowers](https://github.com/NousResearch/hermes-agent/blob/750c82d8c6ea29fe0d431cd71d4baef86692eb64/skills/software-development/test-driven-development/SKILL.md),
