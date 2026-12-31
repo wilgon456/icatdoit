@@ -8,9 +8,9 @@ export const SKILLS = [
       "Build and review interfaces, then verify them with screenshots and measured checks.",
   },
   {
-    id: "cat-god",
+    id: "cat-mode",
     summary:
-      "Explicit /cat-god mode: carry a bounded task to verified completion.",
+      "Explicit /cat-mode: carry a bounded task to verified completion in the order its kind needs.",
   },
   {
     id: "cat-plan",

@@ -113,7 +113,7 @@ test("update moves recognized old paseo- and ps- copies to the backup and restor
       skills = join(home, ".agents/skills");
     for (const [path, text] of [
       [join(source, "skills/cat-design/SKILL.md"), "new"],
-      [join(source, "skills/cat-god/SKILL.md"), "new"],
+      [join(source, "skills/cat-mode/SKILL.md"), "new"],
       [join(skills, "paseo-design/SKILL.md"), "---\nname: paseo-design\n---\nold"],
       [join(skills, "paseo-design/local-note.txt"), "keep"],
       // Declares another name, so it is not ours to move.
@@ -123,7 +123,7 @@ test("update moves recognized old paseo- and ps- copies to the backup and restor
       await mkdir(join(path, ".."), { recursive: true });
       await writeFile(path, text);
     }
-    const changes = await installSkills(source, home, backup, ["cat-design", "cat-god"]);
+    const changes = await installSkills(source, home, backup, ["cat-design", "cat-mode"]);
     assert.equal(await readFile(join(skills, "cat-design/SKILL.md"), "utf8"), "new");
     await assert.rejects(readFile(join(skills, "paseo-design/SKILL.md"), "utf8"));
     assert.equal(
@@ -139,6 +139,23 @@ test("update moves recognized old paseo- and ps- copies to the backup and restor
     assert.equal(await readFile(join(skills, "paseo-design/local-note.txt"), "utf8"), "keep");
     assert.match(await readFile(join(skills, "ps-god/SKILL.md"), "utf8"), /ps-god/);
     await assert.rejects(readFile(join(skills, "cat-design/SKILL.md"), "utf8"));
+  }));
+test("installing cat-mode moves the cat-god copy to the backup", () =>
+  fixture(async (dir) => {
+    const source = join(dir, "source"),
+      home = join(dir, "home"),
+      backup = join(dir, "backup"),
+      skills = join(home, ".agents/skills");
+    for (const [path, text] of [
+      [join(source, "skills/cat-mode/SKILL.md"), "new"],
+      [join(skills, "cat-god/SKILL.md"), "---\nname: cat-god\n---\nold"],
+    ]) {
+      await mkdir(join(path, ".."), { recursive: true });
+      await writeFile(path, text);
+    }
+    await installSkills(source, home, backup, ["cat-mode"]);
+    assert.deepEqual(await readdir(skills), ["cat-mode"]);
+    assert.match(await readFile(join(backup, ".agents/cat-god/SKILL.md"), "utf8"), /old$/);
   }));
 test("partial installation failure restores prior skills", () =>
   fixture(async (dir) => {

@@ -75,10 +75,11 @@ package build is required.
 The package contains six skills. v4.0.0 renamed the skills from `ps-<name>`
 to `cat-<name>` and removed nine; see `docs/scope.md`. `cat-plan` and `cat-write` run on
 ordinary planning and document requests; install either with `--skill <name>` (PowerShell:
-`-Skill <name>`). They retain their own evidence checks. `cat-god` is explicit-only task execution
-against check-command criteria; install it alone with
-`./scripts/paseobility-init.sh --skill cat-god --no-context` (Windows:
-`.\scripts\paseobility-install.ps1 -Skill cat-god`).
+`-Skill <name>`). They retain their own evidence checks. `cat-mode` (formerly `cat-god`) is
+explicit-only task execution in the order that fits the kind of work, against
+check-command criteria; install it alone with
+`./scripts/paseobility-init.sh --skill cat-mode --no-context` (Windows:
+`.\scripts\paseobility-install.ps1 -Skill cat-mode`).
 `cat-design` uses `scripts/design-check.mjs` for web verification at phone,
 tablet and desktop widths. It requires zero errors and uses headless Ego Lite
 on macOS or Chrome/Playwright Chromium. Ego is never auto-selected on Windows,
@@ -99,7 +100,7 @@ Never delete private skill-library/runtime data. Report the backup path.
 Every install run also moves a copy of a removed skill (`ps`,
 `ps-agent-cleanup`, `ps-browser`, `ps-cua`, `ps-multi`, `ps-orchestration`,
 `ps-project`, `ps-spyware-check`, `ps-toss`) or of the old `ps-<name>` name of
-a skill it installs, when that copy declares its own name, to the same backup
+a skill it installs (`cat-god` and `ps-god` for `cat-mode`), when that copy declares its own name, to the same backup
 directory and deletes the Claude link `../../.agents/skills/<name>` that the installer
 created. A copy with another name is left in place with a warning. Without
 `--with-claude`, the installer leaves `~/.claude/skills` alone and warns about

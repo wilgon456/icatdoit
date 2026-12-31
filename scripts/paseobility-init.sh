@@ -37,7 +37,7 @@ Defaults:
   - backs up existing same-name skill directories before replacement
   - moves copies of skills removed from the package and the old ps-<name>
     copy of each installed cat-<name> skill to backup and removes their Claude
-    links
+    links; installing cat-mode does the same for cat-god and ps-god
   - generates .paseobility context files without overwriting existing files
 EOF
 }
@@ -153,10 +153,12 @@ retired_entries() {
     'paseo-agent-cleanup:' 'paseo-browser:' 'paseo-multi:' 'paseo-project:' \
     'paseo-toss:'
   # v3.0.0 renamed paseo-<name> to ps-<name>; v4.0.0 renamed them to cat-<name>.
+  # cat-mode later replaced cat-god.
   local renamed
-  for renamed in design god research share; do
+  for renamed in design research share; do
     printf 'paseo-%s:cat-%s\n' "$renamed" "$renamed"
   done
+  printf '%s\n' 'paseo-god:cat-mode'
 }
 
 check_retired() {
@@ -190,9 +192,14 @@ for source in "$REPO_ROOT"/skills/*; do
   name=${source##*/}
   if selected_skill "$name"; then install_names+=("$name"); fi
 done
-# v4.0.0 renamed every ps-<name> skill to cat-<name>. Retire the old copy of
-# each skill this run installs.
-for name in "${install_names[@]}"; do REMOVED_SKILLS+=("ps-${name#cat-}"); done
+# v4.0.0 renamed every ps-<name> skill to cat-<name>, and cat-mode later replaced
+# cat-god. Retire the old copy of each skill this run installs.
+for name in "${install_names[@]}"; do
+  case "$name" in
+    cat-mode) REMOVED_SKILLS+=(ps-god cat-god) ;;
+    *) REMOVED_SKILLS+=("ps-${name#cat-}") ;;
+  esac
+done
 mkdir -p "$TARGET_HOME"
 TARGET_HOME="$(cd "$TARGET_HOME" && pwd -P)"
 canonical_root="$TARGET_HOME/.agents/skills"

@@ -27,7 +27,7 @@ description: >-
   Use [the brief template](templates/BRIEF.md) when a new document is useful.
   Read only relevant sections for a small correction.
 
-Use this procedure when another workflow such as `cat-god` calls it. Reuse the
+Use this procedure when another workflow such as `cat-mode` calls it. Reuse the
 brief or run record. Design work alone grants no authority to deploy, publish
 or merge.
 

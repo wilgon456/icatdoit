@@ -106,7 +106,7 @@ repair gaps. Mark unverified evidence and leave phase execution open.
 For a plan in the reply, give the plan first. For a file, return a
 phone-readable summary, the artifact path and any exact resume point
 (section, unresolved input and next action). For an authorized handoff, pass
-the plan's file path and acceptance-criteria section to `cat-god`; pass the file
+the plan's file path and acceptance-criteria section to `cat-mode`; pass the file
 path and unknowns to `cat-research`. Do not copy content or auto-start a harness.
 
 [Sources and licenses](references/sources.md).

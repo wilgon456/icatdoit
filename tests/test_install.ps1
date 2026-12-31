@@ -175,7 +175,7 @@ try {
       Assert-True (-not (Test-Path -LiteralPath (Join-Path $m.Home "$base\skills\$name"))) "retired $name removed ($base)"
       Assert-Equal 1 (Test-RetiredBackupCount -TargetHomePath $m.Home -Name $name -Base $base) "backup kept for $name ($base)"
     }
-    foreach ($name in @("cat-design", "cat-god", "cat-share")) {
+    foreach ($name in @("cat-design", "cat-mode", "cat-share")) {
       $dest = Join-Path $m.Home "$base\skills\$name\SKILL.md"
       $src = Join-Path $RepoSkills "$name\SKILL.md"
       Assert-True (Test-Path -LiteralPath $dest) "$name installed ($base)"
@@ -193,13 +193,22 @@ try {
   $retired = @("paseo-agent-tournament", "paseo-session-brief", "paseo-project-bootstrap", "paseo-computer-use", "paseo-skill-save", "paseo-cua", "paseo-orchestration", "paseo-spyware-check", "paseo-agent-cleanup", "paseo-browser", "paseo-multi", "paseo-project", "paseo-toss")
   Seed-Retired -TargetHomePath $m.Home -Names $retired
   $result = Invoke-ChildScript -Path $Install -Arguments @(
-    "-TargetHome", $m.Home, "-Skill", "cat-god", "-MigrateSkills", "-NoPaseoCheck")
+    "-TargetHome", $m.Home, "-Skill", "cat-mode", "-MigrateSkills", "-NoPaseoCheck")
   Assert-Equal 0 $result.Code "single-skill migration exits 0"
   Assert-True (-not (Test-Path -LiteralPath (Join-Path $m.Home ".agents\skills\paseo-god"))) "paseo-god migrated"
   foreach ($name in $retired) {
     Assert-True (Test-Path -LiteralPath (Join-Path $m.Home ".agents\skills\$name")) "$name preserved"
   }
   Assert-True (-not (Test-Path -LiteralPath (Join-Path $m.Home ".claude"))) "claude target untouched"
+
+  Write-Case "native install of cat-mode moves the cat-god copy to backup"
+  $m = New-MigrationHome
+  Seed-Retired -TargetHomePath $m.Home -Names @("cat-god")
+  $result = Invoke-ChildScript -Path $Install -Arguments @("-TargetHome", $m.Home, "-Skill", "cat-mode", "-NoPaseoCheck")
+  Assert-Equal 0 $result.Code "cat-mode install exits 0"
+  Assert-True (Test-Path -LiteralPath (Join-Path $m.Home ".agents\skills\cat-mode\SKILL.md")) "cat-mode installed"
+  Assert-True (-not (Test-Path -LiteralPath (Join-Path $m.Home ".agents\skills\cat-god"))) "cat-god removed"
+  Assert-Equal 1 (Test-RetiredBackupCount -TargetHomePath $m.Home -Name "cat-god") "cat-god backup kept"
 
   Write-Case "native repeated migration keeps the original backup"
   $m = New-MigrationHome

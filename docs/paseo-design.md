@@ -1,6 +1,6 @@
 # Paseo Design: product evidence, composition and visual review
 
-The design procedure lives in `cat-design`. A caller such as `cat-god`
+The design procedure lives in `cat-design`. A caller such as `cat-mode`
 reuses it and links its evidence; it does not need a second design workflow.
 
 ## Working depth

@@ -42,7 +42,7 @@ VERSION_PATTERN = re.compile(
 KNOWN_SKILLS = (
     "cat-plan",
     "cat-design",
-    "cat-god",
+    "cat-mode",
     "cat-share",
     "cat-research",
     "cat-skill",

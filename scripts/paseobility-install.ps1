@@ -217,11 +217,12 @@ $RetiredSkills = [ordered]@{
   "paseo-computer-use" = ""
   "paseo-skill-save" = ""
   # v3.0.0 renamed paseo-<name> to ps-<name>; v4.0.0 renamed them to cat-<name>.
+  # cat-mode later replaced cat-god.
   "paseo-agent-cleanup" = ""
   "paseo-browser" = ""
   "paseo-cua" = ""
   "paseo-design" = "cat-design"
-  "paseo-god" = "cat-god"
+  "paseo-god" = "cat-mode"
   "paseo-multi" = ""
   "paseo-orchestration" = ""
   "paseo-project" = ""
@@ -235,10 +236,12 @@ function Selected-Skill([string]$Name) {
   return ($Skill.Count -eq 0 -or $Skill -contains $Name)
 }
 
-# v4.0.0 renamed every ps-<name> skill to cat-<name>. Retire the old copy of
-# each skill this run installs.
+# v4.0.0 renamed every ps-<name> skill to cat-<name>, and cat-mode later replaced
+# cat-god. Retire the old copy of each skill this run installs.
 foreach ($source in Get-ChildItem -LiteralPath $SkillsDir -Directory) {
-  if (Selected-Skill $source.Name) { $RemovedSkills += ($source.Name -replace '^cat-', 'ps-') }
+  if (-not (Selected-Skill $source.Name)) { continue }
+  if ($source.Name -eq "cat-mode") { $RemovedSkills += @("ps-god", "cat-god") }
+  else { $RemovedSkills += ($source.Name -replace '^cat-', 'ps-') }
 }
 
 function Check-Retired([string]$Target) {

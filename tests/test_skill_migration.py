@@ -163,6 +163,26 @@ class SkillMigrationTests(unittest.TestCase):
         self.assertTrue((self.home / ".claude/skills/ps-design").is_symlink())
         self.assertTrue((self.home / ".agents/skills/cat-share/SKILL.md").is_file())
 
+    def test_cat_god_copy_moves_to_backup_when_cat_mode_is_installed(self):
+        old = self.home / ".agents/skills/cat-god"
+        old.mkdir(parents=True)
+        (old / "SKILL.md").write_text("---\nname: cat-god\n---\n")
+        (old / "local-note.txt").write_text("preserve cat-god")
+        link = self.home / ".claude/skills/cat-god"
+        link.parent.mkdir(parents=True)
+        link.symlink_to("../../.agents/skills/cat-god")
+        self.assert_success(self.install("--skill", "cat-share", "--with-claude"))
+        self.assertTrue((old / "SKILL.md").is_file())
+        self.assertTrue(link.is_symlink())
+        self.assert_success(self.install("--skill", "cat-mode", "--with-claude"))
+        self.assertFalse(old.exists())
+        self.assertFalse(link.is_symlink())
+        copies = list((self.home / ".agents/skills-backups").glob("*/cat-god/local-note.txt"))
+        self.assertEqual([c.read_text() for c in copies], ["preserve cat-god"])
+        for base in (".agents", ".claude"):
+            self.assertEqual((self.home / base / "skills/cat-mode/SKILL.md").read_bytes(),
+                             (ROOT / "skills/cat-mode/SKILL.md").read_bytes())
+
     def test_removed_skill_links_are_reported_without_claude_flag(self):
         (self.home / ".claude/skills").mkdir(parents=True)
         (self.home / ".claude/skills/ps-cua").symlink_to("../../.agents/skills/ps-cua")
@@ -273,7 +293,7 @@ class SkillMigrationTests(unittest.TestCase):
         old = self.home / ".agents/skills/paseo-god"
         old.mkdir(parents=True)
         (old / "SKILL.md").write_text("---\nname: paseo-god\n---\n")
-        self.assert_success(self.install("--skill", "cat-god", "--migrate-skills"))
+        self.assert_success(self.install("--skill", "cat-mode", "--migrate-skills"))
         self.assertFalse(old.exists())
         for name in RETIRED:
             self.assertTrue((self.home / ".agents/skills" / name).exists())
@@ -304,7 +324,7 @@ class SkillMigrationTests(unittest.TestCase):
         self.assert_success(self.install("--migrate-skills", "--with-claude"))
         for base in (".agents", ".claude"):
             for old in old_names:
-                new = old.replace("paseo-", "cat-", 1)
+                new = "cat-mode" if old == "paseo-god" else old.replace("paseo-", "cat-", 1)
                 self.assertFalse((self.home / base / "skills" / old).exists())
                 self.assertTrue((self.home / base / "skills" / new / "SKILL.md").is_file())
                 copies = list((self.home / base / "skills-backups").glob(f"*/{old}/local-note.txt"))
@@ -322,10 +342,10 @@ class SkillMigrationTests(unittest.TestCase):
 
     def test_single_renamed_skill_moves_only_its_old_name(self):
         old_names = self.seed_renamed()
-        self.assert_success(self.install("--skill", "cat-god", "--migrate-skills"))
+        self.assert_success(self.install("--skill", "cat-mode", "--migrate-skills"))
         for old in old_names:
             self.assertEqual((self.home / ".agents/skills" / old).exists(), old != "paseo-god")
-        self.assertTrue((self.home / ".agents/skills/cat-god/SKILL.md").is_file())
+        self.assertTrue((self.home / ".agents/skills/cat-mode/SKILL.md").is_file())
 
     def test_repeated_migration_keeps_original_backup(self):
         self.seed()

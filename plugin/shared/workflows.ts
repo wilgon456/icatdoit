@@ -54,12 +54,12 @@ export const WORKFLOWS = [
     placeholder: "예: 이 기능이 Paseo 0.13에서 어떻게 동작하는지 조사해줘…",
   },
   {
-    id: "cat-god",
+    id: "cat-mode",
     icon: "Target",
-    glyph: "G",
-    en: { title: "Run to completion", hint: "Clear scope and done criteria" },
+    glyph: "M",
+    en: { title: "Run to completion", hint: "An order per kind of work, with done criteria" },
     title: "완료까지 실행",
-    hint: "명확한 범위와 완료 조건으로 작업",
+    hint: "일의 종류에 맞는 순서와 완료 조건으로 작업",
     placeholder: "목표, 작업 범위, 완료 조건을 적어주세요…",
   },
 ] as const;

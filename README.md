@@ -143,17 +143,17 @@ candidate. A pass does not prove safety.
 
 | Skill | Use |
 | --- | --- |
-| `/cat-god` | Explicit task mode: completion criteria as check commands, evidence from their actual output |
+| `/cat-mode` | Explicit task mode: picks the order for a bug fix, new feature, refactoring or slow spot, sets completion criteria as check commands and reports their actual output |
 | `/cat-plan` | Asks the decisions only you can make, each with a recommended answer, then writes one plan with current state, options, testable criteria and risks |
 | `/cat-write` | Reader-facing documents with source tracing; drafts follow pinned style rules, `humanize-korean` for Korean and Humanizer for English |
 
-`cat-god` runs only when called by name. What belongs in
+`cat-mode` runs only when called by name. What belongs in
 this set, and why nine skills were removed in v4.0.0, is in
 [docs/scope.md](docs/scope.md).
 
 ## Use with Orca
 
-Orca agents read the same `~/.agents/skills` directory. Inside Orca, `cat-god`
+Orca agents read the same `~/.agents/skills` directory. Inside Orca, `cat-mode`
 uses Orca `orchestration` for independent review workers.
 
 `node scripts/orca-contract-check.mjs` checks the Orca commands, flags and
@@ -165,8 +165,14 @@ bundled skill names that the skills reference against the installed Orca CLI;
 The [v4.9.0 release notes](docs/release-history.md) explain how `cat-design`
 flags short final lines and which false alarms it fixes.
 
+**From `cat-god`.** `cat-mode` replaces `cat-god`; call `/cat-mode` instead.
+Running either installer again moves the old copy to the backup directory. With
+`--with-claude` it also deletes the Claude link it created. If you installed
+with `npx skills`, run `npx skills add wilgon456/icatdoit` again and delete the
+old `cat-god` folder.
+
 **From v3.x to v4.x.** Skills were renamed from `ps-<name>` to `cat-<name>`
-(`/ps-god` is now `/cat-god`); change the old names in your own prompts and
+(`/ps-god` is now `/cat-mode`); change the old names in your own prompts and
 settings. `ps`, `ps-agent-cleanup`, `ps-browser`, `ps-cua`, `ps-multi`,
 `ps-orchestration`, `ps-project`, `ps-spyware-check` and `ps-toss` were
 removed. Running either installer again moves the removed skills' copies and
@@ -180,7 +186,7 @@ delete the old `ps-<name>` folders.
 **From v2.x.** Skills were renamed from `paseo-<name>` to `ps-<name>` in
 v3.0.0. Run the installer once with `--migrate-skills` (PowerShell:
 `-MigrateSkills`) to move the old folders to backup, then rename the skills you
-mention in your own prompts or settings (`/paseo-god` is now `/cat-god`).
+mention in your own prompts or settings (`/paseo-god` is now `/cat-mode`).
 
 ## Requirements
 

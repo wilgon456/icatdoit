@@ -1,8 +1,60 @@
-# Paseo God v0
+# cat-mode (formerly Paseo God and cat-god)
 
-`/cat-god` is an explicitly selected workflow for finishing a bounded task
+`/cat-mode` is an explicitly selected workflow for finishing a bounded task
 against observable criteria. It does not change the model, expand permissions
 or start background jobs.
+
+The agent states the goal, picks the kind of work and reads one file for it:
+
+| Kind | What its order protects |
+| --- | --- |
+| [Bug fix](../skills/cat-mode/playbooks/bug-fix.md) | The failure is reproduced and its cause shown before a fix is designed. |
+| [New feature](../skills/cat-mode/playbooks/feature.md) | The data shape comes before the logic, and one real case works end to end before the rest is added. |
+| [Refactoring](../skills/cat-mode/playbooks/refactoring.md) | Current behavior is recorded while the old structure still exists. |
+| [Performance](../skills/cat-mode/playbooks/performance.md) | The baseline is measured before any change, and each change is measured alone. |
+
+Other work uses the main page alone. Research, plans, screens and documents go
+to `cat-research`, `cat-plan`, `cat-design` and `cat-write` when installed.
+Completion criteria, the Claude Code Stop hook, the Codex goal and the evidence
+report are the same as in `cat-god`. The orders are adapted from pstack; see
+[sources](../skills/cat-mode/references/sources.md).
+
+## Install and invoke
+
+```bash
+./scripts/paseobility-init.sh --skill cat-mode --no-context
+```
+
+```powershell
+.\scripts\paseobility-install.ps1 -Skill cat-mode
+```
+
+Add `--with-claude` / `-WithClaude` only when Claude installation is wanted.
+The installer backs up an existing same-name skill and moves a `cat-god` copy
+to the same backup directory. Start a new agent session or reload integrations
+to refresh skill discovery.
+
+```text
+/cat-mode Fix this bug, verify the original trigger, and save a resume point if blocked.
+/cat-mode 이 버그를 고치고 원래 증상으로 검증해줘. 막히면 재개 지점을 남겨줘.
+```
+
+`disable-model-invocation: true` and `agents/openai.yaml` restrict use to
+explicit requests in Claude Code and Codex. Ordinary tasks do not load the
+workflow.
+
+## 한국어 요약
+
+`/cat-mode`는 `cat-god`을 대신합니다. 목표와 범위를 적고 일의 종류를 고른 뒤,
+버그 수정·새 기능·구조 정리·느린 곳 고치기 중 맞는 순서 파일 하나만 읽습니다.
+맞는 것이 없으면 첫 장만으로 일합니다. 조사, 계획, 화면, 글은 설치되어 있으면
+`cat-research`, `cat-plan`, `cat-design`, `cat-write`로 합니다. 완료 기준마다 검사
+명령과 기대 결과를 적고, 실제 출력으로 보고하는 방식과 Claude Code의 Stop hook은
+`cat-god`과 같습니다. 이름을 직접 불렀을 때만 켜집니다.
+
+## Earlier versions
+
+The sections below describe earlier versions under their old names.
 
 ## v4.1.0: four steps
 
@@ -24,8 +76,6 @@ executable completion checks, direct inspection of results and a separate
 reviewer were what helped. `cat-god` also sets
 `disable-model-invocation: true`, so Claude Code does not load it on its own.
 
-The sections below describe earlier versions.
-
 The initial scope follows the reviewed Paseo God design (the original moved
 to private notes).
 The debugging, review and spike references are original concise procedures;
@@ -34,33 +84,6 @@ The playbooks and the 2026-10-28 debugging and review revisions adapt ideas from
 [pstack](https://github.com/cursor/plugins/tree/main/pstack) (Lauren Tan, MIT)
 and [mattpocock/skills](https://github.com/mattpocock/skills) (Matt Pocock, MIT),
 rewritten rather than copied.
-
-## Install and invoke
-
-Use the existing installer; no new installer or package build is needed.
-
-```bash
-./scripts/paseobility-init.sh --skill cat-god --no-context
-```
-
-```powershell
-.\scripts\paseobility-install.ps1 -Skill cat-god
-```
-
-Add `--with-claude` / `-WithClaude` only when Claude installation is wanted.
-The installer backs up an existing same-name skill. Selecting this skill alone
-does not install Cua Driver or restart Paseo. Start a new agent session or reload
-integrations to refresh skill discovery.
-
-```text
-/cat-god Fix this bug, verify the original trigger, and save a resume point if blocked.
-/cat-god 이 버그를 고치고 원래 증상으로 검증해줘. 막히면 재개 지점을 남겨줘.
-```
-
-Both the description and `agents/openai.yaml` restrict use to explicit requests.
-Other providers may interpret discovery metadata differently; the body retains
-the explicit invocation contract. Ordinary tasks do not load the full workflow
-or an always-on index. Native discovery overhead and cache behavior still vary.
 
 ## Run records
 
@@ -218,7 +241,7 @@ day of Paseo bot work: a macOS-only permission bug surfaced only on a real Mac,
 and a regular expression was fixed twice on the same wrong premise. The skill
 grew by seven lines; the rest lives in references read only when needed.
 
-## 한국어 요약
+## v4.1.0 이전 한국어 요약
 
 v4.1.0부터 `/cat-god` 본문은 네 단계입니다. 목표와 범위를 정하고, 완료 기준마다
 검사 명령과 기대 결과를 적고, 작업하며 기준마다 검사를 돌리고, 실제 명령과

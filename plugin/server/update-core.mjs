@@ -170,11 +170,14 @@ export async function installSkills(source, home, backup, ids) {
         }
       }
       // v3.0.0 renamed paseo-<name> to ps-<name> and v4.0.0 renamed ps-<name>
-      // to cat-<name>. An old copy left beside the new one would load both, so
-      // move a recognized old copy, or the Claude link to it, to the backup.
-      // Links and directories that do not declare the old name are left alone.
+      // to cat-<name>; cat-mode later replaced cat-god. An old copy left beside
+      // the new one would load both, so move a recognized old copy, or the
+      // Claude link to it, to the backup. Links and directories that do not
+      // declare the old name are left alone.
       for (const id of ids) {
-        for (const legacy of ["paseo-" + id.slice(4), "ps-" + id.slice(4)]) {
+        for (const legacy of id === "cat-mode"
+          ? ["paseo-god", "ps-god", "cat-god"]
+          : ["paseo-" + id.slice(4), "ps-" + id.slice(4)]) {
           const target = join(root, legacy),
             saved = join(backup, owner, legacy);
           const found = await fs.lstat(target).catch(() => null);

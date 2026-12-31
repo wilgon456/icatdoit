@@ -139,17 +139,17 @@ LeaderboardCoup 공격은 예전 검사기가 건너뛰던 폴더에 로더를 �
 
 | 스킬 | 쓰임 |
 | --- | --- |
-| `/cat-god` | 명시 호출 작업 모드: 완료 기준을 검사 명령으로, 실제 출력으로 증거 보고 |
+| `/cat-mode` | 명시 호출 작업 모드: 버그 수정, 새 기능, 구조 정리, 느린 곳 고치기 중 맞는 순서를 골라 일하고, 완료 기준을 검사 명령으로 정해 실제 출력으로 보고 |
 | `/cat-plan` | 기획: 사용자가 정할 것만 추천 답과 함께 묻고, 현재 상태, 선택지, 검증 가능한 기준, 위험을 담은 기획서 하나를 씀 |
 | `/cat-write` | 남에게 보일 문서 작성: 근거를 추적하고, 한국어는 `humanize-korean`, 영어는 Humanizer의 고정한 규칙으로 다듬음 |
 
-`cat-god`는 이름을 불렀을 때만 동작합니다. 이 모음에 무엇을
+`cat-mode`는 이름을 불렀을 때만 동작합니다. 이 모음에 무엇을
 넣는지, v4.0.0에서 스킬 9개를 왜 뺐는지는 [docs/scope.ko.md](docs/scope.ko.md)에
 있습니다.
 
 ## Orca에서 쓰기
 
-Orca 에이전트도 같은 `~/.agents/skills` 폴더를 읽습니다. Orca 안에서 `cat-god`은
+Orca 에이전트도 같은 `~/.agents/skills` 폴더를 읽습니다. Orca 안에서 `cat-mode`는
 독립 검토 워커를 Orca `orchestration`으로 띄웁니다.
 
 `node scripts/orca-contract-check.mjs`는 스킬이 쓰는 Orca 명령·옵션·내장 스킬
@@ -160,8 +160,14 @@ Orca 에이전트도 같은 `~/.agents/skills` 폴더를 읽습니다. Orca 안�
 `cat-design`이 본문 끝줄을 검사합니다. 잘못 표시하던 오류 세 가지도 고쳤습니다.
 자세한 내용은 [v4.9.0 변경 기록](docs/release-history.ko.md)을 참고하세요.
 
+**`cat-god`에서.** `cat-mode`가 `cat-god`을 대신합니다. 이제 `/cat-mode`로
+부르세요. 설치 스크립트를 다시 실행하면 옛 설치본을 백업 폴더로 옮깁니다.
+`--with-claude`를 붙이면 설치 스크립트가 만든 Claude 링크도 지웁니다.
+`npx skills`로 설치했다면 `npx skills add wilgon456/icatdoit`를 다시 실행하고 옛
+`cat-god` 폴더를 지우세요.
+
 **v3.x에서 v4.x로.** 스킬 이름이 `ps-<이름>`에서 `cat-<이름>`으로
-바뀌었습니다(`/ps-god`은 이제 `/cat-god`). 직접 써 둔 프롬프트나 설정의 옛 이름은
+바뀌었습니다(`/ps-god`은 이제 `/cat-mode`). 직접 써 둔 프롬프트나 설정의 옛 이름은
 새 이름으로 바꾸세요. `ps`, `ps-agent-cleanup`, `ps-browser`, `ps-cua`,
 `ps-multi`, `ps-orchestration`, `ps-project`, `ps-spyware-check`, `ps-toss`는
 뺐습니다. 설치 스크립트를 다시 실행하면 뺀 스킬의 설치본과, 설치하는 스킬의 옛
@@ -174,7 +180,7 @@ Orca 에이전트도 같은 `~/.agents/skills` 폴더를 읽습니다. Orca 안�
 **v2.x에서.** v3.0.0에서 스킬 이름이 `paseo-<이름>`에서 `ps-<이름>`으로
 바뀌었습니다. 설치 스크립트를 `--migrate-skills`(PowerShell: `-MigrateSkills`)로
 한 번 실행해 옛 폴더를 백업으로 옮기고, 직접 써 둔 프롬프트나 설정의 스킬 이름도
-바꾸세요(`/paseo-god`은 이제 `/cat-god`).
+바꾸세요(`/paseo-god`은 이제 `/cat-mode`).
 
 ## 요구사항
 
