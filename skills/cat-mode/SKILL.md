@@ -1,11 +1,9 @@
 ---
 name: cat-mode
 description: >-
-  Use only for an explicit /cat-mode or 캣모드 (cat mode) request. Carry one
-  bounded task to completion in the order its kind of work needs, against
-  observable criteria, each checked by a command, and report the actual
-  commands and output as evidence. Ordinary coding, planning and session
-  resumption do not trigger it.
+  Say what you want in your own words. Picks the way to work and proves the
+  result with check commands. Use only for an explicit /cat-mode, $cat-mode or
+  캣모드 (cat mode) request, not ordinary coding, planning or session resumption.
 disable-model-invocation: true
 hooks:
   Stop:
@@ -39,26 +37,28 @@ hooks:
 
 # cat-mode
 
+## 1. Pick the way to work
+
 Do one bounded task yourself within the user's permissions and project rules.
+For each result asked for, take the first row that fits, name it in the first
+line of your reply in the user's language, and start. Never ask which row it is.
 
-## 1. Goal, scope and kind of work
+| The user wants | Open |
+| --- | --- |
+| Something small: the request already settles the exact edit or lookup | nothing, do it now |
+| Only an answer: how, why, which one, what people say | [cat-research](../cat-research/SKILL.md) |
+| Only a plan, or help deciding before work starts | [cat-plan](../cat-plan/SKILL.md) |
+| A screen built, restyled or reviewed | [cat-design](../cat-design/SKILL.md) |
+| Text for other people to read | [cat-write](../cat-write/SKILL.md) |
+| Something broken to work, even if they only report it | [bug fix](playbooks/bug-fix.md) |
+| Something that is not possible yet | [new feature](playbooks/feature.md) |
+| Cleaner structure, same behavior | [refactoring](playbooks/refactoring.md) |
+| The same result, faster | [performance](playbooks/performance.md) |
 
-State the goal and what is in and out of scope in a few lines. Keep literal
-names, paths, formats and counts from the request. Infer routine details; ask
-only when missing information blocks the work.
-
-Pick the kind by the result the request asks for, not by the technique you
-expect to use. Read only the file for that kind. Do its first step, write the
-criteria in section 2, then follow the rest of its order.
-
-- Something behaves wrongly: [bug fix](playbooks/bug-fix.md)
-- Something new should exist: [new feature](playbooks/feature.md)
-- Structure changes, behavior stays: [refactoring](playbooks/refactoring.md)
-- It works but is too slow: [performance](playbooks/performance.md)
-
-If none fits, work from this page alone. For a part that is research, a plan,
-a screen or a document, use `cat-research`, `cat-plan`, `cat-design` or
-`cat-write`; if it is not installed, do that part yourself and keep going.
+Deliver only what was asked: an answer or a plan changes no code. If no row
+fits, use another installed skill that does, or this page. Use this page too
+when a file is missing. Keep literal names, paths, formats and counts from the
+request. Infer routine details; ask only when missing information blocks you.
 
 ## 2. Observable completion criteria
 
