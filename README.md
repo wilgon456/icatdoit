@@ -10,7 +10,7 @@ Reusable skills for design, research, planning, writing and file sharing in Orca
 
 ![project: skill pack](https://img.shields.io/badge/project-skill%20pack-a78bfa?style=flat-square) ![runtimes: Orca and Paseo](https://img.shields.io/badge/runtimes-Orca%20and%20Paseo-a78bfa?style=flat-square) [![License](https://img.shields.io/badge/license-MIT-a78bfa?style=flat-square)](LICENSE)
 
-[Install](#install) · [Skills](#included-skills) · [Verification](#verification-status)
+[Use](#use) · [Install](#install) · [Skills](#included-skills) · [Verification](#verification-status)
 
 [![CI](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml)
 
@@ -24,6 +24,26 @@ icatdoit (formerly Paseobility) is a set of slash skills for agents in Orca and
 Paseo. Orca, Paseo, Codex and Claude Code read the skills from
 `~/.agents/skills` (Claude Code from `~/.claude/skills`). **Current package:
 v4.9.0.** Paseo support is frozen at 0.19.1.
+
+## Use
+
+One command is enough. Type `/cat-mode` and say what you want in your own
+words. You don't need to know the kind of work or any other skill name.
+
+```text
+/cat-mode The save button does nothing on my phone.
+```
+
+In Codex, type `$cat-mode` instead. The first line of the reply says how it took
+your request, and it starts without asking what kind of work it is. Small
+changes are made right away. If you ask only for an answer or a plan, it changes
+no code.
+
+```text
+/cat-mode What do people who use this app say about it?
+/cat-mode We want to change how login works. Just the plan for now.
+/cat-mode Write the notice for Friday's maintenance.
+```
 
 ## Install
 
@@ -82,7 +102,8 @@ It follows [AGENTS.md](AGENTS.md) (Codex, Orca, Paseo) or [CLAUDE.md](CLAUDE.md)
 
 ## Included skills
 
-Three skills do most of the work:
+`/cat-mode` opens the design, research, planning and writing skills for you. You
+can also call any skill by name. Three do most of the work:
 
 ### `/cat-design` — build and review interfaces
 
@@ -143,7 +164,7 @@ candidate. A pass does not prove safety.
 
 | Skill | Use |
 | --- | --- |
-| `/cat-mode` | Explicit task mode: picks the order for a bug fix, new feature, refactoring or slow spot, sets completion criteria as check commands and reports their actual output |
+| `/cat-mode` | The command from [Use](#use). Picks the way to work, sets completion criteria as check commands and reports their actual output |
 | `/cat-plan` | Asks the decisions only you can make, each with a recommended answer, then writes one plan with current state, options, testable criteria and risks |
 | `/cat-write` | Reader-facing documents with source tracing; drafts follow pinned style rules, `humanize-korean` for Korean and Humanizer for English |
 

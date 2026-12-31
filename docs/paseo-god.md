@@ -4,19 +4,23 @@
 against observable criteria. It does not change the model, expand permissions
 or start background jobs.
 
-The agent states the goal, picks the kind of work and reads one file for it:
+The user writes the request in their own words. The agent picks the way to work
+without asking, says which one in the first line of its reply and opens the
+matching file:
 
-| Kind | What its order protects |
+| Request | What the agent opens |
 | --- | --- |
-| [Bug fix](../skills/cat-mode/playbooks/bug-fix.md) | The failure is reproduced and its cause shown before a fix is designed. |
-| [New feature](../skills/cat-mode/playbooks/feature.md) | The data shape comes before the logic, and one real case works end to end before the rest is added. |
-| [Refactoring](../skills/cat-mode/playbooks/refactoring.md) | Current behavior is recorded while the old structure still exists. |
-| [Performance](../skills/cat-mode/playbooks/performance.md) | The baseline is measured before any change, and each change is measured alone. |
+| Small, with the exact edit or lookup already settled | Nothing; it does the work right away |
+| An answer, a plan, a screen or a text | `cat-research`, `cat-plan`, `cat-design` or `cat-write` when installed |
+| [Bug fix](../skills/cat-mode/playbooks/bug-fix.md) | An order that shows the failure and its cause in output before the first edit |
+| [New feature](../skills/cat-mode/playbooks/feature.md) | An order that runs one real case end to end before adding the rest |
+| [Refactoring](../skills/cat-mode/playbooks/refactoring.md) | An order that checks current behavior while the old structure still exists |
+| [Performance](../skills/cat-mode/playbooks/performance.md) | An order that times the slow case first and each change alone |
 
-Other work uses the main page alone. Research, plans, screens and documents go
-to `cat-research`, `cat-plan`, `cat-design` and `cat-write` when installed.
-Completion criteria, the Claude Code Stop hook, the Codex goal and the evidence
-report are the same as in `cat-god`. The orders are adapted from pstack; see
+A request for only an answer or a plan changes no code. Whether each step of an
+order was followed can be read from the session record or the diff. Completion
+criteria, the Claude Code Stop hook, the Codex goal and the evidence report are
+the same as in `cat-god`. The orders are adapted from pstack; see
 [sources](../skills/cat-mode/references/sources.md).
 
 ## Install and invoke
@@ -35,9 +39,11 @@ to the same backup directory. Start a new agent session or reload integrations
 to refresh skill discovery.
 
 ```text
-/cat-mode Fix this bug, verify the original trigger, and save a resume point if blocked.
-/cat-mode 이 버그를 고치고 원래 증상으로 검증해줘. 막히면 재개 지점을 남겨줘.
+/cat-mode The save button does nothing on my phone.
+/cat-mode 휴대폰에서 저장 버튼을 눌러도 아무 일이 없어.
 ```
+
+In Codex, type `$cat-mode` instead.
 
 `disable-model-invocation: true` and `agents/openai.yaml` restrict use to
 explicit requests in Claude Code and Codex. Ordinary tasks do not load the
@@ -45,11 +51,12 @@ workflow.
 
 ## 한국어 요약
 
-`/cat-mode`는 `cat-god`을 대신합니다. 목표와 범위를 적고 일의 종류를 고른 뒤,
-버그 수정·새 기능·구조 정리·느린 곳 고치기 중 맞는 순서 파일 하나만 읽습니다.
-맞는 것이 없으면 첫 장만으로 일합니다. 조사, 계획, 화면, 글은 설치되어 있으면
-`cat-research`, `cat-plan`, `cat-design`, `cat-write`로 합니다. 완료 기준마다 검사
-명령과 기대 결과를 적고, 실제 출력으로 보고하는 방식과 Claude Code의 Stop hook은
+`/cat-mode`(Codex는 `$cat-mode`)는 `cat-god`을 대신합니다. 평소 쓰는 말로 적으면
+일의 종류를 되묻지 않고 고르고, 답의 첫 줄에 알린 뒤 시작합니다. 작은 일은 바로
+하고, 버그 수정·새 기능·구조 정리·느린 곳 고치기는 맞는 순서 파일 하나만 읽습니다.
+조사, 계획, 화면, 글은 설치되어 있으면 `cat-research`, `cat-plan`, `cat-design`,
+`cat-write`로 합니다. 질문만 하거나 계획만 부탁하면 코드를 고치지 않습니다. 완료
+기준마다 검사 명령과 기대 결과를 적고, 실제 출력으로 보고하는 방식과 Claude Code의 Stop hook은
 `cat-god`과 같습니다. 이름을 직접 불렀을 때만 켜집니다.
 
 ## Earlier versions

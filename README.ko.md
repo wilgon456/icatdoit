@@ -10,7 +10,7 @@ Orca와 Paseo에서 디자인·조사·기획·글쓰기·파일 공유를 돕�
 
 ![project: skill pack](https://img.shields.io/badge/project-skill%20pack-a78bfa?style=flat-square) ![runtimes: Orca and Paseo](https://img.shields.io/badge/runtimes-Orca%20and%20Paseo-a78bfa?style=flat-square) [![License](https://img.shields.io/badge/license-MIT-a78bfa?style=flat-square)](LICENSE)
 
-[설치](#설치) · [스킬](#들어있는-스킬) · [검증](#검증-상태)
+[쓰는 법](#쓰는-법) · [설치](#설치) · [스킬](#들어있는-스킬) · [검증](#검증-상태)
 
 [![CI](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml)
 
@@ -24,6 +24,25 @@ icatdoit(옛 이름 Paseobility)는 Orca와 Paseo의 에이전트가 쓰는 슬�
 모음입니다. Orca, Paseo, Codex, Claude Code가 `~/.agents/skills`(Claude Code는
 `~/.claude/skills`)에서 스킬을 읽습니다. **현재 패키지: v4.9.0.** Paseo 지원은
 0.19.1에서 동결했습니다.
+
+## 쓰는 법
+
+명령 하나면 됩니다. `/cat-mode` 뒤에 원하는 것을 평소 쓰는 말로 적으세요. 일의
+종류나 다른 스킬 이름은 몰라도 됩니다.
+
+```text
+/cat-mode 휴대폰에서 저장 버튼을 눌러도 아무 일이 없어.
+```
+
+Codex에서는 `$cat-mode`로 부릅니다. 답의 첫 줄에서 어떤 일로 알아들었는지 알리고,
+종류를 되묻지 않고 시작합니다. 작은 수정은 곧바로 합니다. 질문만 하거나 계획만
+부탁하면 코드는 고치지 않습니다.
+
+```text
+/cat-mode 이 앱을 써 본 사람들은 뭐라고 해?
+/cat-mode 로그인 방식을 바꾸려고 해. 일단 계획만 세워줘.
+/cat-mode 금요일 점검 안내문 써줘.
+```
 
 ## 설치
 
@@ -80,7 +99,8 @@ cd icatdoit
 
 ## 들어있는 스킬
 
-주로 쓰는 스킬은 셋입니다.
+디자인, 조사, 기획, 글쓰기 스킬은 `/cat-mode`가 알아서 엽니다. 이름을 불러 직접 쓸
+수도 있습니다. 주로 쓰는 스킬은 셋입니다.
 
 ### `/cat-design` — 화면 만들기와 검토
 
@@ -139,7 +159,7 @@ LeaderboardCoup 공격은 예전 검사기가 건너뛰던 폴더에 로더를 �
 
 | 스킬 | 쓰임 |
 | --- | --- |
-| `/cat-mode` | 명시 호출 작업 모드: 버그 수정, 새 기능, 구조 정리, 느린 곳 고치기 중 맞는 순서를 골라 일하고, 완료 기준을 검사 명령으로 정해 실제 출력으로 보고 |
+| `/cat-mode` | [쓰는 법](#쓰는-법)에 나온 명령. 일에 맞는 방식을 고르고, 완료 기준을 검사 명령으로 정해 실제 출력으로 보고 |
 | `/cat-plan` | 기획: 사용자가 정할 것만 추천 답과 함께 묻고, 현재 상태, 선택지, 검증 가능한 기준, 위험을 담은 기획서 하나를 씀 |
 | `/cat-write` | 남에게 보일 문서 작성: 근거를 추적하고, 한국어는 `humanize-korean`, 영어는 Humanizer의 고정한 규칙으로 다듬음 |
 

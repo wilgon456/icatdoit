@@ -72,7 +72,7 @@ package build is required.
 
 ## Consolidated skill migration
 
-The package contains six skills. v4.0.0 renamed the skills from `ps-<name>`
+The package contains seven skills. v4.0.0 renamed the skills from `ps-<name>`
 to `cat-<name>` and removed nine; see `docs/scope.md`. `cat-plan` and `cat-write` run on
 ordinary planning and document requests; install either with `--skill <name>` (PowerShell:
 `-Skill <name>`). They retain their own evidence checks. `cat-mode` (formerly `cat-god`) is

@@ -1,14 +1,14 @@
 # Paseobility
 
-Paseobility brings six reusable workflows to Paseo, with a searchable skill picker and a screen for installed skills, versions and updates on the selected computer.
+Paseobility brings seven reusable workflows to Paseo, with a searchable skill picker and a screen for installed skills, versions and updates on the selected computer.
 
 Open **Paseobility** above an existing conversation's input, search for a skill and select it to append its slash reference to your draft. Your text and attachments stay in place; you send the message yourself. On native mobile clients and new-agent drafts, use **+ → Attach Paseobility** to add a skill reference. The sidebar and Command Center open the version screen.
 
 ## Workflows
 
 - **Planning and writing:** `cat-plan` asks for the decisions only the user can make, each with a recommended answer, then produces one grounded plan with testable criteria. `cat-write` drafts reader-facing documents, traces facts to sources and reviews clarity; it loads only the style guide for the output language.
-- **Design and task execution:** `cat-design` starts from a brief, reviews the visual result and checks phone, tablet and desktop layouts. Explicit `cat-mode` requests follow the order for a bug fix, new feature, refactoring or slow spot, set completion criteria as check commands and report their actual output as evidence.
-- **Research and sharing:** `cat-research` answers how, why and compatibility questions from code, history and official docs, and gathers what users report, with citations. `cat-share` shares files through a private Git repository.
+- **Design and task execution:** `cat-design` starts from a brief, reviews the visual result and checks phone, tablet and desktop layouts. Explicit `cat-mode` requests can be written in everyday words; it picks the way to work, sets completion criteria as check commands and reports their actual output as evidence.
+- **Research and sharing:** `cat-research` answers how, why and compatibility questions from code, history and official docs, and gathers what users report, with citations. `cat-share` shares files through a private Git repository. `cat-skill` finds GitHub skills and checks them before installation.
 
 ## Setup and updates
 
