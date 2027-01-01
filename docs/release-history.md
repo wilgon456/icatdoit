@@ -1,5 +1,28 @@
 # Release history
 
+## 2027-01-01 · cat-mode checks new features with other features’ test cases (v5.1.0)
+
+- Before reporting a new feature, `cat-mode` now tries it with the test inputs
+  and options the project uses for other features. The agent checks each
+  output against the promised behavior and fixes failures even when the old
+  code fails the same way.
+- We asked the agent to add an option to Black that formats code marked to
+  skip formatting while keeping the comments. We ran the task twice with
+  v5.0.0 and twice with the new step. Both runs with the new step found and
+  fixed a bug that dropped `# fmt: skip` comments when Black split long strings.
+- Across 10,394 input and option combinations, each v5.0.0 run lost 179
+  comments and each run with the new step lost 0. A comment lost under two
+  settings counted twice. Average time rose from 417 to 706 seconds (about
+  70%) and average token use from 3.56 million to 5.51 million (about 55%).
+- In one run with the new step, the agent accidentally moved the
+  `@event_loop()` decorator from an existing multi-file test to a new
+  single-file test. The test suite we ran did not include the affected test.
+- We developed and tested the step on the same task. We haven't tried it on
+  another feature, so these figures tell us only what happened on this task.
+- To install or update, check `icatdoit-5.1.0.zip` against `SHA256SUMS.txt`,
+  extract it and [run the installer](../README.md#install) from the extracted
+  folder. Start a new agent session.
+
 ## 2027-01-01 · cat-mode replaces cat-god (v5.0.0)
 
 - `/cat-god` is gone. Call `/cat-mode`, or `$cat-mode` in Codex, and say what

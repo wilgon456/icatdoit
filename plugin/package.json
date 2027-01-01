@@ -1,7 +1,7 @@
 {
   "name": "paseobility-plugin",
   "private": true,
-  "version": "5.0.0",
+  "version": "5.1.0",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
