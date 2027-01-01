@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>투명한 누름 영역과 배너</title>
+<style>
+  body { margin: 0; background: white; font: 16px/2 sans-serif; }
+  section, label { position: relative; display: block; }
+  p { position: relative; margin: 0; color: #b8b8b8; }
+  img, a, input, aside, .touch { position: absolute; inset: 0; width: 100%; height: 100%; }
+  input { opacity: 0; background: white; }
+  aside { background: white; }
+  .caption { color: white; }
+</style>
+<section>
+  <p id="link">배송 기간은 이틀입니다.</p>
+  <a href="#details" aria-label="배송 안내"></a>
+</section>
+<label>
+  <span id="picker" style="display:block;color:#b8b8b8">사진을 고르세요.</span>
+  <input type="file">
+</label>
+<section>
+  <img alt="" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='ivory'/></svg>">
+  <p class="caption" id="light">밝은 사진 위의 흰 글자</p>
+  <a href="#light" aria-label="사진 보기"></a>
+</section>
+<section>
+  <img alt="" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='black'/></svg>">
+  <p class="caption" id="dark">어두운 사진 위의 흰 글자</p>
+  <a href="#dark" aria-label="사진 보기"></a>
+</section>
+<section>
+  <p id="covered">배너가 가린 안내 문장</p>
+  <aside>배너에 표시한 글자</aside>
+  <div class="touch"></div>
+</section>
+<section>
+  <p id="hidden">덮개 아래의 안내 문장</p>
+  <aside></aside>
+</section>
+</html>

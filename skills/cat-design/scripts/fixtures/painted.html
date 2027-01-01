@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실제로 그려진 배경과 글자</title>
+<style>
+  body { margin: 0; font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 16px; line-height: 1.6; word-break: keep-all; overflow-wrap: break-word; color: #111; }
+  main { max-width: 360px; margin: 0 auto; padding: 16px; }
+  p { margin: 0 0 16px; }
+  .layer { position: relative; isolation: isolate; padding: 16px; margin-bottom: 16px; }
+  .layer > i { position: absolute; inset: 0; background: #111; }
+  .layer > p { position: relative; margin: 0; }
+  .pseudo::before { content: ""; position: absolute; inset: 0; background: #111; z-index: -1; }
+  input { box-sizing: border-box; width: 100%; height: 44px; margin-bottom: 16px; border: 1px solid #767676; background: #fff; font: inherit; color: #111; }
+  #ph::placeholder { color: #c8c8c8; }
+  #ph-ok::placeholder { color: #595959; }
+  .terms { height: 96px; overflow-y: auto; border: 1px solid #767676; padding: 8px; margin-bottom: 16px; }
+  .box { background: #e5e7eb; padding: 8px; margin-bottom: 72px; }
+  .fade { transition: all 1s; }
+</style>
+</head>
+<body>
+<main>
+  <div class="layer"><i></i><p id="low-layer" style="color:#333">어두운 층 위에 놓인 어두운 글자</p></div>
+  <div class="layer" style="background:linear-gradient(#fdf6e3,#fff)"><p id="low-gradient" style="color:#fff">옅은 그라데이션 위 흰 글자</p></div>
+  <p><span id="low-span" style="color:#ccc">문단 안에 들어 있는 옅은 글자</span></p>
+  <input id="ph" placeholder="옅은 입력 안내" aria-label="이름">
+
+  <div class="layer"><i></i><p id="ok-layer" style="color:#fff">어두운 층 위에 놓인 흰 글자</p></div>
+  <div class="layer pseudo"><p id="ok-pseudo" style="color:#fff">가상 요소로 깐 어두운 판 위 흰 글자</p></div>
+  <p id="ok-span" style="color:#ddd"><span style="color:#111">문단 색은 옅지만 글자는 진하다</span></p>
+  <input id="ph-ok" placeholder="진한 입력 안내" aria-label="주소">
+  <p class="fade">색이 천천히 바뀌게 해 둔 글자</p>
+
+  <div class="terms"><p>약관 첫째 줄입니다.</p><p>약관 둘째 줄입니다.</p><p>약관 셋째 줄입니다.</p><p>약관 넷째 줄입니다.</p><p>약관 다섯째 줄입니다.</p></div>
+  <p>약관 상자 바로 아래 본문 첫 줄입니다.</p>
+  <p>약관 상자 바로 아래 본문 둘째 줄입니다.</p>
+
+  <div class="layer" style="background:#fff"><p id="ok-dimmed" style="color:#111">어두운 막 뒤에 비치는 진한 글자</p><i style="background:rgba(0,0,0,.6)"></i></div>
+
+  <div class="box" style="height:40px"><p id="spill">높이를 고정한 카드 안의 긴 글이다. 글이 길어지면 카드 배경 아래로 빠져나와 다음 내용 위에 놓인다. 그래서 어디까지가 카드인지 알 수 없다.</p></div>
+  <div class="box" style="margin-bottom:0"><p style="margin:0">높이를 정하지 않은 카드는 글에 맞춰 늘어난다.</p></div>
+</main>
+</body>
+</html>

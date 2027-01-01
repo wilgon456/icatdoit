@@ -1,0 +1,61 @@
+# Independent review before completion
+
+Use only for hard cat-mode work (many files, a shared interface, a deployment),
+after your own criteria checks pass. It costs a full extra agent run. Before
+reporting completion, obtain one independent review from a separate agent with
+a different provider and model family.
+
+## Select and launch one reviewer
+
+In Orca, launch a separate read-only worker through the `orchestration` skill.
+Without Orca, finish with your own checks.
+Both the reviewer's provider and actual model family must differ from the
+worker's. Two provider adapters can serve the same family. If the worker is
+Codex, choose a different family rather than another GPT model on a different
+adapter.
+
+- **Orca.** Follow the bundled `orchestration` skill. Choose an available
+  different agent that meets the provider and model family requirement.
+  Give that worker a read-only review brief for the actual work path, without
+  permission to edit files. Use a supported read-only mode when available.
+
+Use discovered agent and model IDs. If no eligible reviewer is available, say
+"Independent review unavailable: no eligible different-provider/model-family reviewer."
+and finish with the worker's checks. Report a launch, quota or tool failure as
+unavailable review, not as no findings; do not retry it indefinitely.
+
+Pause edits while the reviewer checks the files. Another writer changing them
+invalidates the review's basis.
+
+## Reviewer brief
+
+Supply the following brief with the actual task statement, acceptance criteria,
+work path and changed-file list filled in. Include applicable project constraints
+and existing check commands. Share requirements and artifacts, not the worker's
+reasoning or a desired verdict.
+
+> Independently review this work against the supplied task and acceptance
+> criteria. Read the changed files and relevant callers/tests in the work path,
+> and run the existing checks without editing files. Preserve unrelated work;
+> use the supplied scope and constraints. Report only what is missing against
+> the criteria: a criterion not met, not actually checked, or checked by a test
+> that does not exercise what it claims. Do not rewrite the solution or offer
+> style opinions. Return a list of findings. For each, give file and line, severity,
+> what is wrong, and a reproducible input/command with expected versus observed
+> behavior. Distinguish an untested concern from an observed defect. If there
+> are none, explicitly return "no findings" and the checks run and their limits.
+
+## Verify claims and close the loop
+
+Treat each finding as a claim. Reproduce it against the current files before
+editing. Fix confirmed in-scope defects and re-run the affected checks plus the
+worker's completion verification. Record unconfirmed claims and the evidence
+or reason for rejecting them; do not count them as fixes.
+
+Use a second and final exchange with the same reviewer only when fixes or
+unresolved claims need a recheck. Supply the updated changed files and check
+evidence. Never request a third round. Report findings still open after the
+second, and leave any unmet acceptance criterion unfinished. Report the actual
+reviewer agent/provider/model, review rounds, findings, confirmed fixes,
+unconfirmed claims with reasons and final checks. In Orca, follow
+`orchestration` for worker completion and cleanup.

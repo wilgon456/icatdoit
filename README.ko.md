@@ -1,0 +1,261 @@
+<div align="center">
+
+<img src="assets/social-preview.png" alt="icatdoit" width="100%">
+
+# icatdoit
+
+Orca와 Paseo에서 디자인·조사·기획·글쓰기·파일 공유를 돕는 스킬 모음입니다.
+
+[English](README.md) · **한국어**
+
+![project: skill pack](https://img.shields.io/badge/project-skill%20pack-a78bfa?style=flat-square) ![runtimes: Orca and Paseo](https://img.shields.io/badge/runtimes-Orca%20and%20Paseo-a78bfa?style=flat-square) [![License](https://img.shields.io/badge/license-MIT-a78bfa?style=flat-square)](LICENSE)
+
+[쓰는 법](#쓰는-법) · [설치](#설치) · [스킬](#들어있는-스킬) · [검증](#검증-상태)
+
+[![CI](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml)
+
+</div>
+
+---
+
+만든 곳: [Tuchi](https://tuchiz.kr)
+
+icatdoit(옛 이름 Paseobility)는 Orca와 Paseo의 에이전트가 쓰는 슬래시 스킬
+모음입니다. Orca, Paseo, Codex, Claude Code가 `~/.agents/skills`(Claude Code는
+`~/.claude/skills`)에서 스킬을 읽습니다. **현재 패키지: v5.1.0.** Paseo 지원은
+0.19.1에서 동결했습니다.
+
+## 쓰는 법
+
+명령 하나면 됩니다. `/cat-mode` 뒤에 원하는 것을 평소 쓰는 말로 적으세요. 일의
+종류나 다른 스킬 이름은 몰라도 됩니다.
+
+```text
+/cat-mode 휴대폰에서 저장 버튼을 눌러도 아무 일이 없어.
+```
+
+Codex에서는 `$cat-mode`로 부릅니다. 부탁을 어떻게 알아들었는지와 끝나면 무엇이
+달라지는지를 답의 첫머리에 쉬운 말로 적습니다. 종류를 되묻지 않고 시작하며, 작은
+수정은 곧바로 합니다. 고친 뒤에는 무엇으로 확인했는지 명령과 실제 결과를 마지막에
+보고합니다. 질문만 하거나 계획만 부탁하면 코드는 고치지 않습니다.
+
+```text
+/cat-mode 이 앱을 써 본 사람들은 뭐라고 해?
+/cat-mode 로그인 방식을 바꾸려고 해. 일단 계획만 세워줘.
+/cat-mode 금요일 점검 안내문 써줘.
+```
+
+## 설치
+
+```bash
+npx skills add wilgon456/icatdoit
+```
+
+Node.js가 필요합니다. 이 저장소의 스킬을 찾아 설치하며, 있던 링크는 백업 없이
+덮어씁니다. 업데이트는 `npx skills update`로 합니다.
+
+저장소의 설치 스크립트는 바꾸는 스킬을 백업하고,
+`~/.paseobility/updates/installed.json`에 파일 해시를 기록하고, 패키지에서 빠진
+스킬을 치웁니다.
+
+```bash
+git clone https://github.com/wilgon456/icatdoit.git
+cd icatdoit
+./scripts/paseobility-init.sh --with-claude --no-context            # 전체 스킬 + Claude Code 링크
+./scripts/paseobility-init.sh --skill cat-share --with-claude --no-context   # 스킬 하나
+```
+
+```powershell
+git clone https://github.com/wilgon456/icatdoit.git
+cd icatdoit
+.\scripts\paseobility-install.ps1 -WithClaude                       # 전체 스킬 + Claude Code 복사본
+.\scripts\paseobility-install.ps1 -Skill cat-share -WithClaude       # 스킬 하나
+```
+
+업데이트는 `git pull` 뒤 같은 명령을 다시 실행합니다. 끝나면 새 에이전트 세션을
+여세요. Orca나 Paseo 데몬은 재시작하지 않아도 됩니다.
+
+에이전트에게 이 저장소 주소를 주고 스킬 설치를 맡겨도 됩니다. 에이전트는
+[AGENTS.md](AGENTS.md)(Codex·Orca·Paseo)나 [CLAUDE.md](CLAUDE.md)(Claude Code)를
+따릅니다.
+
+<details>
+<summary>설치 스크립트 세부 동작</summary>
+
+- macOS·Linux에서 `--with-claude`는 스킬마다 링크를 만듭니다. 예:
+  `~/.claude/skills/cat-share -> ../../.agents/skills/cat-share`. 독립 복사본이
+  필요하면 `--claude-copy`를 씁니다. Windows의 `-WithClaude`는 항상 복사합니다.
+- 바꾸는 스킬은 `~/.agents/skills-backups/Paseobility-<버전>-<시각>/`(Windows는
+  `%USERPROFILE%\.agents\skills-backups\...`)으로 옮깁니다. `--no-backup` /
+  `-NoBackup`은 백업을 건너뛰지만, 설치본을 직접 고친 경우에는 백업합니다.
+- `--target-home <폴더>` / `-TargetHome <폴더>`로 다른 홈에 시험 설치할 수
+  있습니다.
+- 스킬을 바꾸기 전에 설치 기록과 다른 파일을 보여 줍니다. Unix에서 설치 기록을
+  만들려면 JSON::PP, Digest::SHA, Encode가 있는 Perl이 필요합니다. 없으면 기록을
+  건너뛰고 바꾸는 스킬을 모두 백업합니다.
+- `--no-context`를 빼면 Unix 설치 스크립트가 `--root`로 준 프로젝트(기본값: 지금
+  Git 저장소)에 `.paseobility` 맥락 파일도 만듭니다.
+
+</details>
+
+## 들어있는 스킬
+
+디자인, 조사, 기획, 글쓰기 스킬은 `/cat-mode`가 알아서 엽니다. 이름을 불러 직접 쓸
+수도 있습니다. 주로 쓰는 스킬은 셋입니다.
+
+### `/cat-design` — 화면 만들기와 검토
+
+기획과 참고 자료를 화면 구성으로 옮기고, 프로젝트가 쓰는 기술로 구현하고,
+프로젝트의 컴포넌트와 디자인 규칙을 재사용하며, 그려진 결과를 검토합니다. 웹 화면
+작업을 끝내기 전에 `scripts/design-check.mjs`가 휴대폰·태블릿·데스크톱 폭으로
+페이지를 그려 오류 0건을 확인합니다. macOS에서는 headless Ego Lite, 그 밖에는
+Chrome/Playwright Chromium을 씁니다. Android는 프로젝트의 기존 에뮬레이터나
+실기기에서 바뀐 화면과 동작을 확인합니다.
+
+```text
+/cat-design 이 스크린샷을 참고해 요금제 페이지를 다시 만들고 휴대폰과 데스크톱에서 확인해줘.
+```
+
+### `/cat-research` — 1차 자료로 답하기
+
+어떻게, 왜, 호환되는지를 고정한 커밋의 코드, git 기록, 버전이 맞는 공식 문서로
+조사합니다. 제품을 직접 써 본 사람들의 평가도 모읍니다. 주장마다 출처를 달고
+관찰·문서·추론·모름으로 등급을 매기며, 짧은 답은 답변에 바로 씁니다.
+
+```text
+/cat-research lockfile을 바꾸면 빌드 캐시가 왜 빗나가는지 코드 근거로 알려줘.
+```
+
+### `/cat-share` — 파일 전달과 기기 간 공유
+
+파일 전달은 현재 대화에 첨부할 수 있으면 첨부합니다. 다른 기기에서 받을 때는
+50 MiB 이하 파일을 내 비공개 `paseo_share` Git 저장소에 올리고
+공유 ID와 미리보기·내려받기 링크를 돌려줍니다. 다른 컴퓨터나 휴대폰에서 목록을
+보고, 미리 보고, 가져올 수 있습니다. 처음 쓸 때 GitHub CLI 로그인을 확인하고
+비공개 저장소를 만듭니다. 같은 이름의 공개 저장소나 관계없는 저장소는 쓰지
+않습니다. Forgejo 같은 다른 원격은 `setup <repo-url>`로 연결합니다.
+Orca 공개 링크를 명시적으로 요청하면 지정한 HTML·Markdown 파일을 공개합니다.
+링크를 받은 사람은 로그인 없이 열 수 있습니다.
+
+```text
+/cat-share 이 보고서를 휴대폰에서 볼 수 있게 공유해줘.
+/cat-share 다른 컴퓨터에서 마지막으로 공유한 파일을 가져와줘.
+```
+
+### 스킬 검색과 설치
+
+`/cat-skill`은 GitHub 게시자를 확인하고 특정 커밋에서 선택한 스킬의 파일을
+모두 검사합니다. Python 3.9 이상과 로그인한 GitHub CLI가 필요합니다.
+검색하면 검사한 후보를 보여 줍니다. 글로만 된 스킬은 바로 설치합니다.
+코드가 있으면 설치하거나 업데이트하기 전에 게시자와 코드 파일 수를 알리고
+동의를 구합니다. 검사에서 거부된 스킬은 동의해도 설치할 수 없습니다.
+검사를 통과한 파일은 그대로 `~/.agents/skills`에 넣고 Claude에 연결합니다.
+출처와 커밋, SHA-256은 `~/.agents/cat-skill`에 기록합니다.
+
+LeaderboardCoup 공격은 예전 검사기가 건너뛰던 폴더에 로더를 숨겼습니다.
+그래서 설치 전에 후보를 실행하지 않고 검사하는 기능만 다시 넣었습니다.
+검사를 통과해도 안전을 보장하지는 않습니다.
+
+### 그 밖의 스킬
+
+| 스킬 | 쓰임 |
+| --- | --- |
+| `/cat-mode` | [쓰는 법](#쓰는-법)에 나온 명령. 일에 맞는 방식을 고르고, 완료 기준을 검사 명령으로 정해 실제 출력으로 보고 |
+| `/cat-plan` | 기획: 사용자가 정할 것만 추천 답과 함께 묻고, 현재 상태, 선택지, 검증 가능한 기준, 위험을 담은 기획서 하나를 씀 |
+| `/cat-write` | 남에게 보일 문서 작성: 근거를 추적하고, 한국어는 `humanize-korean`, 영어는 Humanizer의 고정한 규칙으로 다듬음 |
+
+`cat-mode`는 이름을 불렀을 때만 동작합니다. 이 모음에 무엇을
+넣는지, v4.0.0에서 스킬 9개를 왜 뺐는지는 [docs/scope.ko.md](docs/scope.ko.md)에
+있습니다.
+
+## Orca에서 쓰기
+
+Orca 에이전트도 같은 `~/.agents/skills` 폴더를 읽습니다. Orca 안에서 `cat-mode`는
+독립 검토 워커를 Orca `orchestration`으로 띄웁니다.
+
+`node scripts/orca-contract-check.mjs`는 스킬이 쓰는 Orca 명령·옵션·내장 스킬
+이름을 설치된 Orca CLI와 대조합니다. `--format`은 오프라인 검사만 합니다.
+
+## 업그레이드
+
+[v5.1.0 변경 기록](docs/release-history.ko.md)에 `cat-mode`가 새 기능을 어떻게
+검사하는지, Black 시험에서 시간과 토큰이 얼마나 더 들었는지 적었습니다.
+
+**`cat-god`에서.** `cat-mode`가 `cat-god`을 대신합니다. 이제 `/cat-mode`로
+부르세요. 설치 스크립트를 다시 실행하면 옛 설치본을 백업 폴더로 옮깁니다.
+`--with-claude`를 붙이면 설치 스크립트가 만든 Claude 링크도 지웁니다.
+`npx skills`로 설치했다면 `npx skills add wilgon456/icatdoit`를 다시 실행하고 옛
+`cat-god` 폴더를 지우세요.
+
+**v3.x에서 v4.x로.** 스킬 이름이 `ps-<이름>`에서 `cat-<이름>`으로
+바뀌었습니다(`/ps-god`은 이제 `/cat-mode`). 직접 써 둔 프롬프트나 설정의 옛 이름은
+새 이름으로 바꾸세요. `ps`, `ps-agent-cleanup`, `ps-browser`, `ps-cua`,
+`ps-multi`, `ps-orchestration`, `ps-project`, `ps-spyware-check`, `ps-toss`는
+뺐습니다. 설치 스크립트를 다시 실행하면 뺀 스킬의 설치본과, 설치하는 스킬의 옛
+`ps-<이름>` 설치본을 백업 폴더로 옮기고, 설치 스크립트가 만든 Claude 링크를
+지웁니다. 자기 이름을 적지 않은 사본은 그대로 두고 경고합니다. `--with-claude`
+없이 실행하면 `~/.claude/skills`는 건드리지 않고, 남은 항목만 경고합니다.
+`npx skills`로 설치했다면 `npx skills add wilgon456/icatdoit`를 다시 실행하고 옛
+`ps-<이름>` 폴더를 지우세요.
+
+**v2.x에서.** v3.0.0에서 스킬 이름이 `paseo-<이름>`에서 `ps-<이름>`으로
+바뀌었습니다. 설치 스크립트를 `--migrate-skills`(PowerShell: `-MigrateSkills`)로
+한 번 실행해 옛 폴더를 백업으로 옮기고, 직접 써 둔 프롬프트나 설정의 스킬 이름도
+바꾸세요(`/paseo-god`은 이제 `/cat-mode`).
+
+## 요구사항
+
+- Orca나 Paseo, 또는 `~/.agents/skills`나 `~/.claude/skills`를 읽는 에이전트
+- 설치 스크립트용 Git과 Bash(macOS·Linux) 또는 PowerShell(Windows)
+- `cat-design` 검사: Node.js 20+와 Chromium 계열 브라우저
+- `cat-share`: Node.js와 Git. GitHub 자동 준비에는 로그인한 GitHub CLI(`gh`)
+- Doctor: Python 3
+
+## 검증 상태
+
+Doctor는 스킬 원본과 설치본의 무결성, 설치 기록, Paseo CLI 상태를 보여 줍니다.
+아무것도 바꾸지 않으며, `--json`에는 허용한 항목만 담깁니다. 종료 코드 0은 보고서를
+만들었다는 뜻이지 모두 준비됐다는 뜻이 아닙니다.
+
+```bash
+./scripts/paseobility-doctor.sh --root /path/to/project
+python3 scripts/paseobility-doctor.py --target-home /tmp/trial-home --json --file-details
+python3 -m unittest discover -s tests -p "test_*.py"
+```
+
+```powershell
+.\scripts\paseobility-doctor.ps1 -Root .
+pwsh -NoProfile -File tests/test_install.ps1
+```
+
+CI는 macOS와 Windows에서 오프라인 테스트를 돌립니다. 플랫폼별 검증 기록, 예전
+호환성 보고서, v3의 스킬별 설명은 [v3.2.2 README](docs/readme-v3.ko.md)에,
+릴리스 설명은 [릴리스 이력](docs/release-history.ko.md)에 있습니다.
+
+## Paseo 플러그인
+
+[`plugin/`](plugin/)은 Paseo 대화 입력창 위의 스킬 선택기와 업데이트가 있는 버전
+화면을 더합니다. `paseo plugin add git:wilgon456/Paseobility:plugin`으로
+설치합니다. Paseo 지원은 0.19.1에서 동결했습니다.
+[매니페스트](plugin/paseo-plugin.json)는 그때까지 검증한 버전만 허용하고, 새
+Paseo 버전은 확인하지 않습니다. [플러그인 개요](plugin/OVERVIEW.md)를 참고하세요.
+
+## 문서
+
+- [범위](docs/scope.ko.md): 이 모음에 넣는 기준과 뺀 스킬
+- [v3.2.2 README](docs/readme-v3.ko.md): 검증 기록, 스킬별 설명, 과거 릴리스 설명
+- [릴리스 이력](docs/release-history.ko.md)
+- [Paseo 호환 자동 검사](docs/paseo-release-automation.md)(동결)
+- 상주형 Paseo 봇은 별도 프로젝트입니다. [분리 안내](docs/paseo-bot.md)
+
+## 라이선스
+
+[MIT License](LICENSE).
+
+- `cat-design`은 제3자 가이드와 데이터를 [디자인 출처](skills/cat-design/vendor/SOURCES.md)에
+  적은 라이선스로 포함합니다.
+- `cat-write`는 `humanize-korean` 참고 문서 두 개
+  ([MIT 라이선스](skills/cat-write/vendor/humanize-korean/LICENSE),
+  [출처](skills/cat-write/vendor/humanize-korean/SOURCES.md))와 Humanizer 안내서
+  ([MIT 라이선스](skills/cat-write/vendor/humanizer/LICENSE),
+  [출처](skills/cat-write/vendor/humanizer/SOURCES.md))를 포함합니다.

@@ -1,0 +1,255 @@
+name: CI
+run-name: ${{ inputs.pr_head && format('Full CI for PR head {0}', inputs.pr_head) || '' }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      pr_head:
+        description: Expected commit SHA when publishing CI to an automation PR
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  NPM_CONFIG_FETCH_RETRIES: '3'
+  NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: '2000'
+  NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: '10000'
+  NPM_CONFIG_FETCH_TIMEOUT: '45000'
+
+jobs:
+  compatibility-policy:
+    name: Compatibility policy
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.matrix.outputs.versions }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          package-manager-cache: false
+          cache-dependency-path: plugin/package-lock.json
+      - run: node scripts/ci-retry.mjs npm ci --prefix plugin --ignore-scripts
+      - name: CI retry helper fixtures
+        run: node --test scripts/ci-retry.test.mjs
+      - id: matrix
+        run: node scripts/paseo-compatibility.mjs matrix
+  plugin-compatibility:
+    name: Plugin on Paseo ${{ matrix.paseo }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: compatibility-policy
+    strategy:
+      fail-fast: false
+      matrix:
+        paseo: ${{ fromJSON(needs.compatibility-policy.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          package-manager-cache: false
+          cache-dependency-path: plugin/package-lock.json
+      - run: node scripts/ci-retry.mjs npm ci --prefix plugin
+      - name: Install published host compiler and SDK
+        run: node scripts/ci-retry.mjs npm install --prefix "$RUNNER_TEMP/paseo-runtime" --no-audit --no-fund @getpaseo/cli@${{ matrix.paseo }} @getpaseo/plugin@${{ matrix.paseo }}
+      - name: Compile and exercise client contributions
+        run: node scripts/check-plugin-runtime.mjs "$RUNNER_TEMP/paseo-runtime"
+      - name: Older remote daemon with newer controller
+        if: matrix.paseo == '0.13.2'
+        run: |
+          node scripts/ci-retry.mjs npm install --prefix "$RUNNER_TEMP/paseo-client" --no-audit --no-fund @getpaseo/cli@0.15.2 @getpaseo/plugin@0.15.2
+          PASEO_PLUGIN_CLIENT_RUNTIME="$RUNNER_TEMP/paseo-client" node scripts/check-plugin-runtime.mjs "$RUNNER_TEMP/paseo-runtime"
+
+  posix:
+    name: macOS (bash + Python + Node suites)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          package-manager-cache: false
+          cache-dependency-path: plugin/package-lock.json
+
+      - name: Plugin dependencies
+        run: node scripts/ci-retry.mjs npm ci --prefix plugin
+
+      - name: Plugin types, drafts and update safety
+        run: |
+          npm --prefix plugin run typecheck
+          npm --prefix plugin test
+
+      - name: Validation dependency (CI only)
+        run: python -m pip install PyYAML==6.0.3
+
+      - name: Bash syntax check
+        run: |
+          for f in scripts/*.sh; do
+            bash -n "$f"
+          done
+
+      - name: Offline Python suites
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Catalog and skill frontmatter
+        run: python scripts/validate-skills.py
+
+      - name: Orca contract format and skill references
+        run: node scripts/orca-contract-check.mjs --format
+
+      - name: Orca contract fixtures
+        run: node --test scripts/orca-contract-check.test.mjs
+
+      - name: Node share suite
+        run: node skills/cat-share/scripts/paseo-share.test.js
+
+      - name: Design browser discovery and spawn failure contracts
+        run: node --test skills/cat-design/scripts/design-check-runtime.test.mjs
+
+      - name: design-check selftest (headless Chrome)
+        env:
+          DESIGN_CHECK_REQUIRE_BROWSER: "1"
+        run: node skills/cat-design/scripts/design-check.mjs --selftest
+
+  windows:
+    name: Windows (PowerShell + shared Python + Node)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          package-manager-cache: false
+          cache-dependency-path: plugin/package-lock.json
+
+      - name: Plugin dependencies
+        run: node scripts/ci-retry.mjs npm ci --prefix plugin
+
+      - name: CI retry helper fixtures
+        run: node --test scripts/ci-retry.test.mjs
+
+      - name: Plugin types, drafts and update safety
+        run: |
+          npm --prefix plugin run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix plugin test
+
+      - name: Validation dependency (CI only)
+        run: python -m pip install PyYAML==6.0.3
+
+      - name: PowerShell syntax check (pwsh and Windows PowerShell)
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem -Path scripts, tests, skills -Filter *.ps1 -Recurse | ForEach-Object {
+            $file = $_.FullName
+            try {
+              $null = [scriptblock]::Create((Get-Content -Raw -LiteralPath $file))
+            } catch {
+              Write-Host "syntax error in $file"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: PowerShell 5.1 syntax check
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem -Path scripts, tests, skills -Filter *.ps1 -Recurse | ForEach-Object {
+            $file = $_.FullName
+            try {
+              $null = [scriptblock]::Create((Get-Content -Raw -LiteralPath $file))
+            } catch {
+              Write-Host "syntax error in $file"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+
+      # One discover run covers every shared, cross-platform Python test; the
+      # POSIX-only cases self-skip on Windows. A single command cannot mask a
+      # first-command failure the way two commands in one block can.
+      - name: Shared Python suites (cross-platform)
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Catalog and skill frontmatter
+        run: python scripts/validate-skills.py
+
+      - name: Orca contract format and skill references
+        run: node scripts/orca-contract-check.mjs --format
+
+      - name: Orca contract fixtures
+        run: node --test scripts/orca-contract-check.test.mjs
+
+      - name: Node share suite
+        run: node skills/cat-share/scripts/paseo-share.test.js
+
+      - name: Design browser discovery and spawn failure contracts
+        run: node --test skills/cat-design/scripts/design-check-runtime.test.mjs
+
+      - name: design-check selftest (headless Chrome)
+        env:
+          DESIGN_CHECK_REQUIRE_BROWSER: "1"
+        run: node skills/cat-design/scripts/design-check.mjs --selftest
+
+      - name: Windows installer tests (pwsh)
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File tests/test_install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Windows installer tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  automation-pr-status:
+    name: Publish automation PR status
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.pr_head != ''
+    needs: [compatibility-policy, plugin-compatibility, posix, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Publish the result on the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HEAD: ${{ inputs.pr_head }}
+          JOB_RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          if [[ "$EXPECTED_HEAD" != "$GITHUB_SHA" ]]; then
+            echo 'The dispatched commit does not match the expected PR head.' >&2
+            exit 1
+          fi
+          case "$JOB_RESULTS" in
+            'success success success success') state=success; description='Full CI passed' ;;
+            *failure*) state=failure; description='Full CI failed' ;;
+            *) state=error; description='Full CI did not complete' ;;
+          esac
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
+            -f context='automation/full-ci' -f state="$state" -f description="$description" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

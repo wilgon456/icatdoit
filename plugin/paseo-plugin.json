@@ -1,0 +1,13 @@
+{
+  "id": "paseobility",
+  "name": "Paseobility",
+  "description": "Choose from seven Paseo workflows, attach skills to your draft, and manage installed versions on each computer.",
+  "media": [
+    "media/cover.png",
+    "media/skills.png"
+  ],
+  "requirements": {
+    "paseo": ">=0.12.0 <0.16.0 || 0.16.0-beta.1 || 0.16.0-beta.2 || 0.17.3 || 0.19.0 || 0.19.1"
+  },
+  "icon": "media/icon.png"
+}

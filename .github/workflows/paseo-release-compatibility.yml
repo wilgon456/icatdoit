@@ -1,0 +1,184 @@
+name: Paseo release compatibility
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/paseo-release-compatibility.yml'
+      - 'config/paseo-compatibility.json'
+      - 'scripts/check-plugin-runtime.mjs'
+      - 'scripts/paseo-compatibility*'
+      - 'scripts/verify-paseo-release.mjs'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Recheck current stable and beta even when already verified
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  NPM_CONFIG_FETCH_RETRIES: '3'
+  NPM_CONFIG_FETCH_RETRY_MINTIMEOUT: '2000'
+  NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: '10000'
+  NPM_CONFIG_FETCH_TIMEOUT: '45000'
+
+concurrency:
+  group: paseo-release-compatibility
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.detect.outputs.versions }}
+      baseline: ${{ steps.detect.outputs.baseline }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          package-manager-cache: false
+          cache-dependency-path: plugin/package-lock.json
+      - run: node scripts/ci-retry.mjs npm ci --prefix plugin --ignore-scripts
+      - id: detect
+        env:
+          FORCE: ${{ inputs.force || github.event_name == 'pull_request' }}
+        run: |
+          args=()
+          if [ "$FORCE" = true ]; then args+=(--force); fi
+          node scripts/ci-retry.mjs node scripts/paseo-compatibility.mjs detect "${args[@]}"
+
+  verify:
+    needs: detect
+    if: needs.detect.outputs.versions != '[]'
+    name: Verify Paseo ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.detect.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          package-manager-cache: false
+          cache-dependency-path: plugin/package-lock.json
+      - run: node scripts/ci-retry.mjs npm ci --prefix plugin --ignore-scripts
+      - name: Prepare an uncommitted candidate requirement
+        env:
+          VERSION: ${{ matrix.version }}
+        run: node scripts/paseo-compatibility.mjs prepare "$VERSION"
+      - name: Install exact published compiler and SDK packages
+        env:
+          VERSION: ${{ matrix.version }}
+          BASELINE: ${{ needs.detect.outputs.baseline }}
+        run: |
+          node scripts/ci-retry.mjs npm install --prefix "$RUNNER_TEMP/candidate" --no-audit --no-fund --ignore-scripts "@getpaseo/cli@$VERSION" "@getpaseo/plugin@$VERSION"
+          node scripts/ci-retry.mjs npm install --prefix "$RUNNER_TEMP/baseline" --no-audit --no-fund --ignore-scripts "@getpaseo/cli@$BASELINE" "@getpaseo/plugin@$BASELINE"
+      - name: Verify types, regression, both runtime pairings and isolated live RPCs
+        env:
+          VERSION: ${{ matrix.version }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: node scripts/verify-paseo-release.mjs "$VERSION" "$RUNNER_TEMP/candidate" "$RUNNER_TEMP/baseline" "$SOURCE_SHA" "$RUNNER_TEMP/proof-$VERSION.json"
+      - name: Upload successful proof
+        uses: actions/upload-artifact@v7
+        with:
+          name: paseo-proof-${{ matrix.version }}
+          archive: true
+          path: ${{ runner.temp }}/proof-${{ matrix.version }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+  propose:
+    needs: [detect, verify]
+    # Candidate jobs have no write token. Publish only after the entire batch passes.
+    if: github.ref_name == github.event.repository.default_branch && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          package-manager-cache: false
+          cache-dependency-path: plugin/package-lock.json
+      - run: node scripts/ci-retry.mjs npm ci --prefix plugin --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: paseo-proof-*
+          merge-multiple: false
+          digest-mismatch: warn
+          path: ${{ runner.temp }}/paseo-proofs
+      - name: Refuse proofs if the default branch changed during verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: test "$(gh api "repos/$GH_REPO/commits/$DEFAULT_BRANCH" --jq .sha)" = "$SOURCE_SHA"
+      - name: Require complete proofs for this exact checkout
+        env:
+          PASEO_CANDIDATES: ${{ needs.detect.outputs.versions }}
+          PASEO_SOURCE_SHA: ${{ github.sha }}
+        run: node scripts/paseo-compatibility.mjs promote "$RUNNER_TEMP/paseo-proofs"
+      - name: Open or update the compatibility PR
+        id: pr
+        # v8.1.3 (pinned to the official release commit)
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        with:
+          token: ${{ github.token }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: automation/paseo-compatibility
+          delete-branch: false
+          add-paths: |
+            config/paseo-compatibility.json
+            plugin/paseo-plugin.json
+          commit-message: 'fix(plugin): allow newly verified Paseo releases'
+          title: 'fix(plugin): allow newly verified Paseo releases'
+          body: |
+            Add only Paseo versions that passed the release compatibility probe.
+
+            Candidates: `${{ needs.detect.outputs.versions }}`.
+            Checks: types, regression tests, published compiler/SDK, both older/newer runtime pairings, isolated daemon plugin loading and live RPCs.
+
+            Evidence: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            Full repository CI runs separately and reports its result on the tested commit as `automation/full-ci`.
+      - name: Run full CI for the generated PR
+        if: steps.pr.outputs.pull-request-number
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_BRANCH: automation/paseo-compatibility
+          PR_HEAD: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: |
+          current_head=$(gh api "repos/$GH_REPO/git/ref/heads/$PR_BRANCH" --jq .object.sha)
+          if [[ "$current_head" != "$PR_HEAD" ]]; then
+            echo 'The PR branch changed before CI dispatch.' >&2
+            exit 1
+          fi
+          existing=$(gh run list --workflow ci.yml --branch "$PR_BRANCH" --commit "$PR_HEAD" \
+            --event workflow_dispatch --json displayTitle |
+            jq --arg title "Full CI for PR head $PR_HEAD" '[.[] | select(.displayTitle == $title)] | length')
+          if [ "$existing" = 0 ]; then
+            gh workflow run ci.yml --ref "$PR_BRANCH" -f pr_head="$PR_HEAD"
+          fi

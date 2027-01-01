@@ -1,0 +1,94 @@
+{
+  "commands": {
+    "agent-context": [
+      "--json"
+    ],
+    "artifacts share": [],
+    "computer capabilities": [],
+    "environment list": [
+      "--json"
+    ],
+    "environment status": [
+      "--environment",
+      "--json"
+    ],
+    "host list": [
+      "--json"
+    ],
+    "host name": [
+      "--environment",
+      "--json"
+    ],
+    "orchestration worker-list": [
+      "--cursor",
+      "--full",
+      "--json",
+      "--limit",
+      "--terminal-state"
+    ],
+    "orchestration worker-release": [
+      "--dispatch",
+      "--full",
+      "--json"
+    ],
+    "project setups": [],
+    "skills get": [],
+    "skills list": [
+      "--json"
+    ],
+    "status": [
+      "--environment",
+      "--json"
+    ],
+    "terminal close": [
+      "--environment",
+      "--json",
+      "--terminal"
+    ],
+    "terminal create": [
+      "--command",
+      "--environment",
+      "--json",
+      "--keep-open",
+      "--shell",
+      "--title",
+      "--worktree"
+    ],
+    "terminal read": [
+      "--cursor",
+      "--environment",
+      "--json",
+      "--limit",
+      "--terminal"
+    ],
+    "terminal send": [
+      "--enter",
+      "--environment",
+      "--json",
+      "--terminal",
+      "--text"
+    ],
+    "terminal show": [
+      "--environment",
+      "--json",
+      "--terminal"
+    ],
+    "workspace cleanup preview": [
+      "--json"
+    ],
+    "workspace cleanup run": [],
+    "worktree list": [
+      "--environment",
+      "--json",
+      "--limit"
+    ]
+  },
+  "skills": [
+    "orca-cli",
+    "orca-computer-use",
+    "orca-emulator",
+    "orca-emulator-android",
+    "orca-per-workspace-env",
+    "orchestration"
+  ]
+}

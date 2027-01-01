@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>줄 끝과 겹친 글자</title>
+<style>
+  body { margin: 0; font: 16px/1.5 monospace; word-break: keep-all; }
+  p { margin: 0 0 8px; }
+  #covered { color: white; background: black; }
+  aside { position: fixed; inset: 0 0 auto; color: #ccc; background: white; }
+  #photo { color: white; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='2' height='2' fill='ivory'/></svg>"); }
+  #gradient { color: white; background: linear-gradient(white, ivory); }
+  #split { width: 4em; word-break: break-all; }
+  .copy { width: 20ch; }
+  img { width: 50px; height: 100px; border: 8px solid; padding: 6px; }
+  #stretched { box-sizing: border-box; width: 80px; height: 160px; }
+</style>
+<p id="covered">White on black</p>
+<aside><span id="banner">Faint on white</span></aside>
+<p id="photo">White on an image</p>
+<p id="gradient">White on a gradient</p>
+<h2 id="manual"><span>첫째</span><br><span>둘째</span></h2>
+<p id="split">앞<br>가나다라마바사</p>
+<p id="korean"><span>주문하신 상품의 배송</span> 안내</p>
+<script>
+  // Keep the first line full across different Korean fallback fonts.
+  const copy = document.querySelector('#korean');
+  copy.style.width = Math.ceil(copy.firstChild.getBoundingClientRect().width) + 'px';
+</script>
+<p class="copy" id="english">Your order is ready <em>now.</em></p>
+<p class="copy" id="quarter">Your order is ready. today</p>
+<p class="copy" id="two">Your order is ready. a b</p>
+<p class="copy" id="forced">Your order is ready. <br>Now</p>
+<ul><li class="copy" id="item">Your order is ready. Go</li></ul>
+<img id="framed" alt="정상" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='50' height='100'/>">
+<img id="stretched" alt="늘어난 그림" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='50' height='100'/>">
+</html>

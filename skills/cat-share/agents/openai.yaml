@@ -1,0 +1,4 @@
+interface:
+  display_name: "cat-share"
+  short_description: "Attach files or share them across devices"
+  default_prompt: "Use $cat-share to make this file available privately on my other computer."
