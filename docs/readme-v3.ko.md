@@ -15,7 +15,7 @@ Orca와 Paseo에서 프로젝트·브라우저·산출물·연결된 PC를 다�
 
 [설치](#설치) · [스킬](#들어있는-스킬) · [검증](#검증-상태)
 
-[![CI](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml)
+[![CI](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml)
 
 </div>
 
@@ -89,14 +89,14 @@ Paseo 세션이거나 사용자가 Paseo를 지정하면 기존 경로를 따릅
 Windows에서는 Git과 PowerShell이 필요합니다. 이 예시는 선택 사항인 Cua Driver를 설치하지 않습니다.
 
 ```bash
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 ./scripts/paseobility-init.sh --skill ps-research --no-context
 test -f ~/.agents/skills/ps-research/SKILL.md && echo '스킬 파일 설치됨'
 ```
 
 ```powershell
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 .\scripts\paseobility-install.ps1 -Skill ps-research
 Test-Path (Join-Path $env:USERPROFILE '.agents\skills\ps-research\SKILL.md')
@@ -142,7 +142,7 @@ Claude 지원과 드라이버 조건은 [설치](#설치), 실제 검증 범위�
 `ps-share`만 설치하려면 Codex 또는 Claude에 아래 문장 그대로 보내면 됩니다.
 
 ```text
-https://github.com/wilgon456/Paseobility
+https://github.com/wilgon456/icatdoit
 
 이 저장소의 지침을 읽고 ps-share만 이 컴퓨터에 설치하고 검증해줘.
 기존 설치본은 백업하고 Paseo daemon은 재시작하지 마.
@@ -150,7 +150,7 @@ https://github.com/wilgon456/Paseobility
 ```
 
 ```text
-https://github.com/wilgon456/Paseobility
+https://github.com/wilgon456/icatdoit
 
 이 repo를 읽고 AGENTS.md 지침대로 내 로컬 Paseo skills 디렉터리에 설치해줘.
 먼저 --target-home/-TargetHome 임시 경로로 설치 테스트하고, 통과하면 실제 skills 디렉터리에 설치해줘.
@@ -205,7 +205,7 @@ https://github.com/wilgon456/Paseobility
 권장 설치 방식은 AI 에이전트에게 이 저장소 URL을 주고 설치를 맡기는 것입니다.
 
 ```text
-https://github.com/wilgon456/Paseobility
+https://github.com/wilgon456/icatdoit
 이 repo를 읽고 내 로컬 Paseo skills 디렉터리에 설치해줘.
 Windows/Mac 환경에 맞는 설치 스크립트를 실행하고, 설치 후 필요한 reload 방법을 알려줘.
 ```
@@ -215,7 +215,7 @@ Windows/Mac 환경에 맞는 설치 스크립트를 실행하고, 설치 후 필
 직접 설치도 가능합니다.
 
 ```bash
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 
 # Paseo / Codex 계열 스킬만 설치
@@ -236,7 +236,7 @@ cd Paseobility
 Windows PowerShell에서는:
 
 ```powershell
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 
 # Paseo / Codex 계열 스킬 설치
@@ -427,7 +427,7 @@ Copy-Item -Recurse -Force ".\skills\*" "$env:USERPROFILE\.agents\skills\"
 
 위 행들은 이전 기기 근거입니다. v2.8.1 릴리스는 macOS·Windows CI에서 오프라인
 스위트를 실행했고, [CI 실행
-35708474356](https://github.com/wilgon456/Paseobility/actions/runs/35708474356)
+35708474356](https://github.com/wilgon456/icatdoit/actions/runs/35708474356)
 (head `9932ea7590ef137552d8b2b4e065e7fbb1792254`)은 macOS·Windows 두 job 모두
 **SUCCESS**입니다. 정확한 범위:
 

@@ -1,11 +1,11 @@
 # Scanner CI and repeated-use correction — 2026-10-14
 
 The reported macOS failure was run
-[38413448102](https://github.com/wilgon456/Paseobility/actions/runs/38413448102)
+[38413448102](https://github.com/wilgon456/icatdoit/actions/runs/38413448102)
 at commit `0234766`: the report-location fixture assumed optional ripgrep was
 installed. Windows passed. The published v2.9.2 commit `8f3faab` subsequently
 passed both jobs in
-[38413822429](https://github.com/wilgon456/Paseobility/actions/runs/38413822429).
+[38413822429](https://github.com/wilgon456/icatdoit/actions/runs/38413822429).
 The notification is historical, not proof that the released commit failed.
 
 The first fix supplied a ripgrep stub, but other host scanners were still

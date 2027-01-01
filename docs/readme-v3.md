@@ -15,7 +15,7 @@ Fifteen reusable skills for projects, browsers, artifacts and connected computer
 
 [Install](#install) · [Skills](#included-skills) · [Verification](#verification-status)
 
-[![CI](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml)
+[![CI](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml)
 
 </div>
 
@@ -87,14 +87,14 @@ Install one skill first. This example needs Git and Bash on macOS/Linux, or Git
 and PowerShell on Windows; it does not install the optional Cua Driver.
 
 ```bash
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 ./scripts/paseobility-init.sh --skill ps-research --no-context
 test -f ~/.agents/skills/ps-research/SKILL.md && echo 'Skill file installed'
 ```
 
 ```powershell
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 .\scripts\paseobility-install.ps1 -Skill ps-research
 Test-Path (Join-Path $env:USERPROFILE '.agents\skills\ps-research\SKILL.md')
@@ -141,7 +141,7 @@ The primary user of this project is not someone installing from a shell directly
 To install only `ps-share`, send the following sentence verbatim to Codex or Claude.
 
 ```text
-https://github.com/wilgon456/Paseobility
+https://github.com/wilgon456/icatdoit
 
 Read the instructions in this repository, install only ps-share on this computer, and verify it.
 Back up any existing install and do not restart the Paseo daemon.
@@ -149,7 +149,7 @@ When it is done, tell me how to start a new session/reload and how to make the f
 ```
 
 ```text
-https://github.com/wilgon456/Paseobility
+https://github.com/wilgon456/icatdoit
 
 Read this repo and install into my local Paseo skills directory following AGENTS.md.
 First test the install with a temporary --target-home/-TargetHome path, and install into the real skills directory once it passes.
@@ -202,7 +202,7 @@ New stable and beta releases are checked hourly; successful compatibility probes
 The recommended install method is to give an AI agent this repository URL and let it install.
 
 ```text
-https://github.com/wilgon456/Paseobility
+https://github.com/wilgon456/icatdoit
 Read this repo and install into my local Paseo skills directory.
 Use the installer for my Windows/Mac environment and tell me how to reload afterward.
 ```
@@ -212,7 +212,7 @@ The agent checks the Mac/Windows skills paths based on [AGENTS.md](../AGENTS.md)
 You can also install manually.
 
 ```bash
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 
 # Install the Paseo / Codex skills only
@@ -233,7 +233,7 @@ cd Paseobility
 On Windows PowerShell:
 
 ```powershell
-git clone https://github.com/wilgon456/Paseobility.git
+git clone https://github.com/wilgon456/icatdoit.git
 cd Paseobility
 
 # Install the Paseo / Codex skills
@@ -422,7 +422,7 @@ Notes:
 
 The rows above are older device evidence. The v2.8.1 release ran its offline
 suites on macOS and Windows CI; [CI run
-35708474356](https://github.com/wilgon456/Paseobility/actions/runs/35708474356)
+35708474356](https://github.com/wilgon456/icatdoit/actions/runs/35708474356)
 (head `9932ea7590ef137552d8b2b4e065e7fbb1792254`) is **SUCCESS** for both the
 macOS and Windows jobs. Exact scope:
 

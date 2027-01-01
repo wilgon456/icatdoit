@@ -12,7 +12,7 @@ Orca와 Paseo에서 디자인·조사·기획·글쓰기·파일 공유를 돕�
 
 [쓰는 법](#쓰는-법) · [설치](#설치) · [스킬](#들어있는-스킬) · [검증](#검증-상태)
 
-[![CI](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml)
+[![CI](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml)
 
 </div>
 

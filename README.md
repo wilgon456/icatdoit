@@ -12,7 +12,7 @@ Reusable skills for design, research, planning, writing and file sharing in Orca
 
 [Use](#use) · [Install](#install) · [Skills](#included-skills) · [Verification](#verification-status)
 
-[![CI](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/Paseobility/actions/workflows/ci.yml)
+[![CI](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml/badge.svg)](https://github.com/wilgon456/icatdoit/actions/workflows/ci.yml)
 
 </div>
 
