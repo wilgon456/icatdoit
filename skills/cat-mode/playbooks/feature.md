@@ -9,3 +9,7 @@
    move only now. If the case needs a screen, open
    [cat-design](../../cat-design/SKILL.md) first when it is installed.
 4. **Add the rest, up to what was asked.** Put further ideas in the report.
+5. **Try to break it before reporting.** Put the new thing into the test inputs
+   the project keeps for its other features, with their options on. Check each
+   output for what you promised, not only that it matches the old code. If a
+   promise fails there, fix it, even if the old code fails the same way.

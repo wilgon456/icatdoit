@@ -13,7 +13,7 @@ It picks the way to work without asking and opens the matching file:
 | Small, with the exact edit or lookup already settled | Nothing; it does the work right away |
 | An answer, a plan, a screen or a text | `cat-research`, `cat-plan`, `cat-design` or `cat-write` when installed |
 | [Bug fix](../skills/cat-mode/playbooks/bug-fix.md) | An order that shows the failure and its cause in output before the first edit |
-| [New feature](../skills/cat-mode/playbooks/feature.md) | An order that runs one real case end to end before adding the rest |
+| [New feature](../skills/cat-mode/playbooks/feature.md) | An order that runs one real case end to end before adding the rest, then tries the new feature with other features’ test inputs and options before reporting |
 | [Refactoring](../skills/cat-mode/playbooks/refactoring.md) | An order that checks current behavior while the old structure still exists |
 | [Performance](../skills/cat-mode/playbooks/performance.md) | An order that times the slow case first and each change alone |
 
